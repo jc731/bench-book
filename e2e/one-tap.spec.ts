@@ -15,6 +15,18 @@ const score = (page: Page, home: number, away: number) => expect(page.getByLabel
 /** A half's rows in display order, as their group labels read (`Home #4, on floor`). */
 const order = (page: Page, side: Side) =>
   ui(page).half(side).getByRole('group').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')!.replace(/^(Home|Away) #(\S+),.*$/, '$2')));
+/** Records the `behavior` of every scrollTo call from now on (the swap's scroll to top passes 'auto' or 'smooth'). */
+const spyScrollTo = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { __scrolls: string[] };
+    w.__scrolls = [];
+    const orig = Element.prototype.scrollTo;
+    Element.prototype.scrollTo = function (this: Element, ...a: unknown[]) {
+      w.__scrolls.push(String((a[0] as ScrollToOptions | undefined)?.behavior));
+      return (orig as (...x: unknown[]) => void).apply(this, a);
+    } as typeof Element.prototype.scrollTo;
+  });
+const scrollBehaviors = (page: Page) => page.evaluate(() => (window as unknown as { __scrolls: string[] }).__scrolls);
 const listOf = (page: Page, side: Side) => ui(page).half(side).getByTestId('row-list');
 
 /** Setup with `home` players numbered 10.. and, when `away` is given, that many opponents numbered 30.. . */
@@ -60,9 +72,14 @@ test('row +2 and popup +2 save the same event; so do Foul and Foul (inv. 1)', as
   await app.quickFoul('Home', '4').click();
   await app.foul('Player One');
   const { header, plays } = await playsCsv(page);
-  const c = (name: string) => header.indexOf(name);
+  const c = (name: string) => {
+    const i = header.indexOf(name);
+    expect(i, `Plays CSV has a "${name}" column`).toBeGreaterThanOrEqual(0); // -1 would compare undefined to undefined
+    return i;
+  };
   const key = (r: string[]) => ['event', 'side', 'team', 'number', 'player', 'period'].map((k) => r[c(k)]).join('|');
   expect(plays).toHaveLength(4);
+  expect(key(plays[0])).not.toMatch(/(^|\|)(\||$)/); // no empty field in the key, so equal keys are not two blanks
   expect(key(plays[0])).toBe(key(plays[1])); // +2: row, then popup
   expect(key(plays[2])).toBe(key(plays[3])); // Foul: row, then popup
   expect(plays[0][c('event')]).toBe('FG2');
@@ -104,6 +121,22 @@ test('a double tap records once; another player in the window records (inv. 3)',
   await expect(app.card('Player Two')).toHaveAccessibleName('#00, 2 points, 1 foul, more plays');
 });
 
+test('the double-tap window is 400 ms: a repeat at +300 is dropped, at +500 records (inv. 3, DOUBLE_TAP_MS)', async ({ page }) => {
+  const app = await startSeven(page);
+  await freeze(page);
+  await app.quick2('Home', '4').click();
+  await score(page, 2, 0);
+  await page.clock.runFor(300); // spec inv. 3: inside 400 ms
+  await app.quick2('Home', '4').click();
+  await score(page, 2, 0); // dropped
+  await page.clock.runFor(1000); // clear the window
+  await app.quick2('Home', '4').click();
+  await score(page, 4, 0);
+  await page.clock.runFor(500); // past 400 ms
+  await app.quick2('Home', '4').click();
+  await score(page, 6, 0); // records
+});
+
 test('an out row opens the popup and records nothing (inv. 4)', async ({ page }) => {
   const app = await startSeven(page);
   await freeze(page);
@@ -113,6 +146,7 @@ test('an out row opens the popup and records nothing (inv. 4)', async ({ page })
   }
   await expect(app.card('Player One')).toHaveAccessibleName('#4, 0 points, 5 fouls, out, more plays');
   const before = await savedGame(page);
+  expect(before).not.toBeNull(); // two nulls would compare equal at the end
   await app.quick2('Home', '4').click();
   await expect(page.getByRole('dialog').getByTestId('out-warning')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', exact('Done')).click();
@@ -120,7 +154,9 @@ test('an out row opens the popup and records nothing (inv. 4)', async ({ page })
   await expect(page.getByRole('dialog').getByTestId('out-warning')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', exact('Done')).click();
   await score(page, 0, 0);
-  expect(await savedGame(page)).toBe(before); // nothing recorded
+  const afterOut = await savedGame(page);
+  expect(afterOut).not.toBeNull();
+  expect(afterOut).toBe(before); // nothing recorded
 });
 
 test('the swap moves the player up after 2 s, scrolls to top, and leaves the saved game alone (inv. 5)', async ({ page }) => {
@@ -134,6 +170,7 @@ test('the swap moves the player up after 2 s, scrolls to top, and leaves the sav
   expect(before.slice(0, 5)).toEqual(['10', '11', '12', '13', '14']);
   await app.quick2('Home', '21').click(); // the last bench player, below the fold
   const saved = await savedGame(page);
+  expect(saved, 'a game is saved after the tap').not.toBeNull(); // two nulls would compare equal below
   await page.clock.runFor(1900);
   expect(await order(page, 'Home')).toEqual(before); // not yet
   await page.clock.runFor(200);
@@ -142,7 +179,9 @@ test('the swap moves the player up after 2 s, scrolls to top, and leaves the sav
   // Spec "scroll to top": the reorder alone leaves 0, so the old position is restored first and the
   // scrollTo effect carries it there. Deleting that effect leaves the list at the old position.
   await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(0);
-  expect(await savedGame(page)).toBe(saved); // inv. 5: display order never changes the saved game
+  const after = await savedGame(page);
+  expect(after).not.toBeNull();
+  expect(after).toBe(saved); // inv. 5: display order never changes the saved game
 });
 
 test('with reduced motion the swap jumps the list to the top at once (spec: smooth unless reduced motion)', async ({ page }) => {
@@ -151,10 +190,27 @@ test('with reduced motion the swap jumps the list to the top at once (spec: smoo
   await freeze(page);
   const list = listOf(page, 'Home');
   await list.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
+  await spyScrollTo(page); // after the setup scroll, so only the swap's call is recorded
   await app.quick2('Home', '21').click();
   await page.clock.runFor(2100);
   await expect(app.half('Home').getByTestId('swap-status')).toHaveText('#21 moved up');
   await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(0);
+  // Spec "The list and the swap": reduced motion jumps instead of animating. The end state is 0 either way,
+  // so the call's behavior is what tells 'auto' from 'smooth'.
+  expect(await scrollBehaviors(page)).toEqual(['auto']);
+});
+
+test('without reduced motion the swap scrolls smoothly (spec: smooth unless reduced motion)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const app = await setup(page, 12);
+  await freeze(page);
+  const list = listOf(page, 'Home');
+  await list.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
+  await spyScrollTo(page);
+  await app.quick2('Home', '21').click();
+  await page.clock.runFor(2100);
+  await expect(app.half('Home').getByTestId('swap-status')).toHaveText('#21 moved up');
+  expect(await scrollBehaviors(page)).toEqual(['smooth']);
 });
 
 for (const n of [10, 15]) {

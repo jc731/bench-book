@@ -348,7 +348,7 @@ describe('swapGuarded', () => {
 });
 
 describe('scrollBackAllowed', () => {
-  it('holds for 5 s after a hand scroll (brief)', () => {
+  it('holds for 5 s after a hand scroll (spec "The list and the swap"; HAND_SCROLL_HOLD_MS)', () => {
     expect(scrollBackAllowed(1000, 5999)).toBe(false);
     expect(scrollBackAllowed(1000, 6000)).toBe(true);
     expect(scrollBackAllowed(null, 0)).toBe(true);
@@ -356,7 +356,7 @@ describe('scrollBackAllowed', () => {
 });
 
 describe('movedUp', () => {
-  it('lists ids newly inside the top n (brief)', () => {
+  it('lists ids newly inside the top n (spec "The list and the swap": swap-status names who moved up)', () => {
     expect(movedUp(['a', 'b', 'c', 'd', 'e', 'f'], ['a', 'b', 'f', 'd', 'e', 'c'], 5)).toEqual(['f']);
     expect(movedUp(['a', 'b'], ['a', 'b'], 5)).toEqual([]);
   });

@@ -185,19 +185,20 @@ export function quarterChecksAvailable(g: Game): boolean {
   return latestFinishedPeriod(g) >= 1;
 }
 
+export type CheckTab = { period: number; label: string; status: PeriodStatus; text: string; tone: 'done' | 'off' | 'plain' };
+
 /** One tab per finished period, in order, toned like the Book chip: done (matched/fixed), off (unresolved), else plain. */
-export function checkTabs(g: Game): { period: number; label: string; status: PeriodStatus; text: string; tone: 'done' | 'off' | 'plain' }[] {
+export function checkTabs(g: Game): CheckTab[] {
   const last = latestFinishedPeriod(g);
-  const tabs: ReturnType<typeof checkTabs> = [];
-  for (let period = 1; period <= last; period++) {
+  return Array.from({ length: last }, (_, i) => {
+    const period = i + 1;
     const { status } = checkPeriod(g, period);
     const tone = status === 'matched' || status === 'fixed' ? 'done' : status === 'unresolved' ? 'off' : 'plain';
-    tabs.push({ period, label: periodLabel(period), status, text: statusChipText(status), tone });
-  }
-  return tabs;
+    return { period, label: periodLabel(period), status, text: statusChipText(status), tone };
+  });
 }
 
-/** The heading over the per-player table, naming the quarter it compares. */
+/** The heading over the per-player table: names the quarter it compares and says to read it against the paper book. */
 export function playersHeading(period: number): string {
   return `Players in ${periodLabel(period)} (compare with the book)`;
 }
