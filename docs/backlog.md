@@ -149,6 +149,23 @@ Left out of 1.1 on purpose; each waits for its trigger.
 - **Names on rows** as an option (about two rows of view lost). Trigger: a scorer who cannot
   work from numbers alone.
 
+## From the whole-change review of 1.1 and 1.2 (2026-11-25)
+
+Theoretical, each with its trigger; the review's measured findings were fixed the same day.
+
+- An out row's +2 and Foul buttons do not tell a screen reader that they open the sheet and
+  record nothing; sighted users get the dashed border. Trigger: a screen-reader scorer.
+- A second swap with the same text ("#21 moved up" twice) leaves the live region unchanged, so it
+  is not announced again. Trigger: a screen-reader user missing a second announcement.
+- A swap pending when the scorer leaves Live (Book, a check, the More menu) shows at once on
+  return, with no flash and no "moved up" line. Trigger: a scorer back from a check who cannot find
+  a player who moved.
+- The demo may use up the one-time row tip if it shares the prefs key with real games (not
+  verified). Trigger: a first-time user who tried the demo and never sees the tip in a real game.
+- On a phone, a fling's momentum counts toward the 2 s settle wait but not toward the 5 s
+  hand-scroll hold, so a swap could scroll the list back to the top sooner than 5 s after a long
+  fling. Needs a phone to check. Trigger: the list jumping to the top while the scorer is reading it.
+
 ## Recorded, not planned
 
 - The quarter check compares team fouls too. Trigger: a second real game with a missed foul.

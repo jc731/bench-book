@@ -5,6 +5,8 @@ All notable changes to Bench Book are listed here, in the
 
 ## [Unreleased]
 
+- A quarter saved with a note shows green on the check tabs, as it does in the Book; the open tab is outlined in blue, the selection color. The +2 button is named "+2" for voice control, and a tap dropped as a repeat no longer flashes the row.
+
 ## [1.2.0] - 2026-11-25
 
 - The check page has a tab for every finished quarter, colored like the Book's status chips (green matched or fixed, amber unresolved, gray not checked); the open one is outlined. Tap a tab to check or fix an earlier quarter, such as a foul missed in Q1. What you typed on the quarter you leave is kept.
