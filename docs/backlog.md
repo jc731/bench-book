@@ -41,6 +41,36 @@ they were first aimed at.
     read wrong to a screen reader; 40 px timeout buttons; larger phone text pushes timeouts
     below the fold.
 
+## Rulings and candidates after 1.2 (owner, 2026-11-25)
+
+From two real games on 1.1.1 on 2026-11-24 (a 5th/6th grade game with two halves and a running
+clock, 22 plays; an 8th grade game, 59 plays, 5 late adds, 5 undos) and the owner's read of the
+backlog afterwards.
+
+- **The Usage CSV's taps-per-play cannot show what 1.1 saved.** `taps` counts every button tap
+  after Setup (Undo, Book, End Q, the check page, Later, Save, the More menu, timeouts), so the
+  ratio is per-game overhead over plays: 2.60 on 0.12.2 (70 plays), 2.50 and 2.53 on 1.1.1. The
+  first 1.3 item is a measurement fix: count the taps that record a play apart from the rest, and
+  count one-tap plays against sheet plays, so the free-throw and +3 triggers below can fire.
+  Undos run about 5 a game on both versions, and nothing says what caused them.
+- **No confirm for ending Q1 to Q3** (ruled out). Trigger: a quarter ended by mistake.
+- **End Q4 follows the score** (candidate for 1.3): one step whose main button is Start overtime
+  when the app's score is tied and End game when it is not, with the other kept as a small option,
+  since the app's score can be wrong.
+- **The bench-player warning waits on the lineup work** below: with the floor/bench emphasis gone,
+  a warning about it is low priority. Getting the lineup "useful in a non-intrusive way" stays
+  open.
+- **Tech button wording** (candidate for 1.3): today "Tech" then "Tech 2" in amber. The 2 has no
+  unit, and beside "Full: 3" (timeouts left) it reads like a budget. Suggested: "2 techs".
+- **The activity swap "feels broken in app today"** (owner; the e2e tests pass). What it did is
+  not yet described; find out before changing the rule. Either way, with about 10 players a side,
+  a plain jersey-number order would do, so the number-order option above stays a candidate.
+- **+3 stays off the row and free throws stay a popup.** The 8th grade game had more 3s, not
+  enough to move. Worth a design pass on how to cut their tap cost, after the usage fix above
+  measures it.
+- Also candidates for 1.3: the striking foul count, team fouls on the quarter check (its trigger,
+  a second game with a missed foul, has fired), and export without names.
+
 ## After 1.0 (1.x)
 
 - **1.1: efficiency (UI refinement).** Measure taps and fixes per play, then cut them. Direction
