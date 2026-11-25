@@ -101,7 +101,7 @@ merge: rebuild it properly with tests.
 
 ## Accessibility
 
-- Row buttons are labeled with team and play: "Home #23, 2 points", "Home #23, foul". The number
+- Row buttons are labeled with team and play: "Home #23, +2" (was "2 points" until the 2026-11-25 review: the visible text must be in the name), "Home #23, foul". The number
   area: "#23, 12 points, 3 fouls, more plays" (", out" when out). Each row is a group labeled
   "Home #23, on floor" or ", bench".
 - The feedback line is already a `role="status"` live region. A swap adds its own line there

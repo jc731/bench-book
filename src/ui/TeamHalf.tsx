@@ -25,8 +25,11 @@ interface Props {
   period: number;
   /** The number area: the player's popup (every play, fixes, subs). */
   onPick: (p: Player) => void;
-  /** A row's +2 or Foul: one tap, one play (Live drops a double tap and opens the popup for an out player). */
-  /** True when the tap recorded (or opened the sheet); false when the double-tap guard dropped it. */
+  /**
+   * A row's +2 or Foul: one tap, one play (Live drops a double tap and opens the popup for an out
+   * player). Returns true when the tap recorded or opened the sheet; false when the double-tap
+   * guard dropped it, so the row does not flash.
+   */
   onQuick: (p: Player, type: QuickPlay) => boolean;
   /** The dashed + Play button: a play for this team with no player picked. */
   onTeamPlay: () => void;

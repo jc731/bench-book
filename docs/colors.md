@@ -12,7 +12,7 @@ when adding to the interface:
 | **Red** | Out, or ends something for good | an out player (and the Book cell sheet's out line), End Q4 / OT (can end the game), Discard when the game is not exported, the timeout clock's Time |
 | **Blue** (`sky`) | The action to take, links, selection, focus | End Q1–Q3, Check, Undo, Redo, Home/Away chosen (Setup, Book), the Book tab chosen, the check's open quarter tab, focused fields, a row just recorded or moved (sky-100 fill on Home, sky-900 on Away, for 400 ms after a row tap and 1 s after a swap; the fill only, never the ring) |
 | **White fill** | The main button of a screen or sheet | Start game, Save, Done, Book CSV, Plays CSV |
-| **Green** | Done and fine | Matched, Fixed, saved files |
+| **Green** | Done and fine | Matched, Fixed, Noted, saved files |
 | **Gray** (`slate`) | Everything else: data, ordinary buttons, neutral state | the player rows (one style; each row's +2 is filled, slate-200 with a slate-500 border on Home and slate-600 with a slate-400 border on Away, and its Foul is the word outlined, same border, transparent fill; the rows after the top five are one fill step closer to the half's background: grayer on Home (slate-100 on white), darker on Away; a player's points are small gray text, slate-600 on Home and slate-300 on Away), the Sub button, the sub sheet's "just in" tag and "longest without a play" hint, the Demo strip, the small Home/Away tag over a team name in a half header, a player's first three fouls, the bar |
 
 Home rows are light (white) and Away rows dark, so the state colors have two sets of shades,
