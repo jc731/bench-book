@@ -372,7 +372,7 @@ export function movedUp(before: string[], after: string[], top: number): string[
 }
 
 export function quickLabel(tag: TeamTag, number: string, type: QuickPlay): string {
-  return `${tag} #${number}, ${type === 'FG2' ? '2 points' : 'foul'}`;
+  return `${tag} #${number}, ${type === 'FG2' ? '+2' : 'foul'}`;
 }
 
 export function numberAreaLabel(number: string, points: number, fouls: number, out: boolean): string {

@@ -364,7 +364,7 @@ describe('movedUp', () => {
 
 describe('one-tap row labels', () => {
   it('quickLabel', () => {
-    expect(quickLabel('Home', '23', 'FG2')).toBe('Home #23, 2 points');
+    expect(quickLabel('Home', '23', 'FG2')).toBe('Home #23, +2');
     expect(quickLabel('Away', '23', 'FOUL')).toBe('Away #23, foul');
   });
   it('numberAreaLabel', () => {

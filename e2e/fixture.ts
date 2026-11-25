@@ -88,8 +88,8 @@ export function ui(page: Page, ours: Side = 'Home') {
     startGame: () => page.getByRole('button', exact('Start game')).click(),
     card,
     row,
-    /** A row's one-tap +2 and Foul, by their exact labels (`Home #23, 2 points`, `Home #23, foul`). */
-    quick2: (side: Side, number: string) => row(side, number).getByRole('button', exact(`${side} #${number}, 2 points`)),
+    /** A row's one-tap +2 and Foul, by their exact labels (`Home #23, +2`, `Home #23, foul`). */
+    quick2: (side: Side, number: string) => row(side, number).getByRole('button', exact(`${side} #${number}, +2`)),
     quickFoul: (side: Side, number: string) => row(side, number).getByRole('button', exact(`${side} #${number}, foul`)),
     score: (name: Name, pts: '+2' | '+3') => onPlayer(name, [pts], false),
     ft: (name: Name, ...made: boolean[]) => onPlayer(name, made.map((m) => (m ? 'FT made' : 'FT missed')), true),
@@ -165,6 +165,7 @@ export function ui(page: Page, ours: Side = 'Home') {
         const last = (await half(side).getByRole('button', { name: /^(Full|30s|OT): \d+$/ }).last().boundingBox())!;
         expect(last.y + last.height).toBeLessThanOrEqual(line.y);
         expect(await half(side).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+        expect(await half(side).getByTestId('row-list').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
       }
     },
     /** Opens a player's sheet, checks Done is the white primary button, then taps the dimmed backdrop. */

@@ -10,7 +10,7 @@ when adding to the interface:
 |---|---|---|
 | **Amber** | Caution: something to look at, never "tap here" | a player at 4 fouls, the bonus, team fouls near the bonus, bench techs, a check that doesn't match (and the Book cell sheet's "check now 2 over" line), a file not saved yet, Not saving, the timeout clock's last half |
 | **Red** | Out, or ends something for good | an out player (and the Book cell sheet's out line), End Q4 / OT (can end the game), Discard when the game is not exported, the timeout clock's Time |
-| **Blue** (`sky`) | The action to take, links, selection, focus | End Q1–Q3, Check, Undo, Redo, Home/Away chosen (Setup, Book), the Book tab chosen, focused fields, a row just recorded or moved (sky-100 fill on Home, sky-900 on Away, for 400 ms after a row tap and 1 s after a swap; the fill only, never the ring) |
+| **Blue** (`sky`) | The action to take, links, selection, focus | End Q1–Q3, Check, Undo, Redo, Home/Away chosen (Setup, Book), the Book tab chosen, the check's open quarter tab, focused fields, a row just recorded or moved (sky-100 fill on Home, sky-900 on Away, for 400 ms after a row tap and 1 s after a swap; the fill only, never the ring) |
 | **White fill** | The main button of a screen or sheet | Start game, Save, Done, Book CSV, Plays CSV |
 | **Green** | Done and fine | Matched, Fixed, saved files |
 | **Gray** (`slate`) | Everything else: data, ordinary buttons, neutral state | the player rows (one style; each row's +2 is filled, slate-200 with a slate-500 border on Home and slate-600 with a slate-400 border on Away, and its Foul is the word outlined, same border, transparent fill; the rows after the top five are one fill step closer to the half's background: grayer on Home (slate-100 on white), darker on Away; a player's points are small gray text, slate-600 on Home and slate-300 on Away), the Sub button, the sub sheet's "just in" tag and "longest without a play" hint, the Demo strip, the small Home/Away tag over a team name in a half header, a player's first three fouls, the bar |
@@ -29,7 +29,9 @@ A warned row's number and points keep the row's ordinary text colors; only its r
 amber. An out row's number and points are grayed, and its +2 and Foul have dashed borders: they
 open the player's sheet and record nothing.
 
-A status shown on a button (the amber check chip for a quarter that doesn't match) is still a
+A status shown on a button (the amber check chip for a quarter that doesn't match, and the check's
+quarter tabs, which wear the Book chip tones: emerald matched, fixed or noted, amber unresolved, slate
+pending) is still a
 state color: the color says what is true, and the button shape says it can be tapped.
 
 ## Contrast of the 1.1 rows

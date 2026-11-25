@@ -59,3 +59,20 @@ test("the Q1 table row reads the quarter's points, fouls and the game's fouls (i
   await expect(page.getByRole('table', { name: 'Players in Q1' }).getByRole('row', { name: /#4 Player One/ }).getByRole('cell')).toHaveText(['2', '1', '1']);
   await expect(page.getByText(/^Team fouls in Q1:/)).toHaveText('Team fouls in Q1: 1');
 });
+
+test('quarter fouls differ from game fouls: #4 reads Fouls Q2 1 and game 2 (invariant 3)', async ({ page }) => {
+  await onePlayerGame(page);
+  const u = ui(page);
+  await u.foul('Player One');
+  await u.endPeriod('Q1');
+  await u.foul('Player One');
+  await u.endPeriod('Q2');
+  await more(page);
+  await page.getByRole('button', { name: 'Quarter checks', exact: true }).click();
+  await page.getByRole('button', { name: /^Q2, /}).click();
+  // Source: spec invariant 3. One foul entered in Q1 and one in Q2: Pts 0, Fouls Q2 1, Fouls game 2.
+  const table = page.getByRole('table', { name: 'Players in Q2' });
+  await expect(table.getByRole('row', { name: /#4 Player One/ }).getByRole('cell')).toHaveText(['0', '1', '2']);
+  await page.getByRole('button', { name: 'Later', exact: true }).click();
+  await expect(ui(page).card('Player One')).toHaveAccessibleName('#4, 0 points, 2 fouls, more plays');
+});

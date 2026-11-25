@@ -168,7 +168,7 @@ export function Reconcile({ store }: { store: GameStore }) {
             <button
               key={t.period}
               type="button"
-              class={`min-h-11 shrink-0 rounded-lg px-3 text-sm font-semibold ${tone} ${open ? 'ring-2 ring-white' : ''}`}
+              class={`min-h-11 shrink-0 rounded-lg px-3 text-sm font-semibold ${tone} ${open ? 'ring-2 ring-sky-400' : ''}`}
               aria-label={`${t.label}, ${t.text}`}
               aria-current={open ? 'page' : undefined}
               onClick={() => switchTo(t.period)}

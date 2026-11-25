@@ -26,7 +26,8 @@ interface Props {
   /** The number area: the player's popup (every play, fixes, subs). */
   onPick: (p: Player) => void;
   /** A row's +2 or Foul: one tap, one play (Live drops a double tap and opens the popup for an out player). */
-  onQuick: (p: Player, type: QuickPlay) => void;
+  /** True when the tap recorded (or opened the sheet); false when the double-tap guard dropped it. */
+  onQuick: (p: Player, type: QuickPlay) => boolean;
   /** The dashed + Play button: a play for this team with no player picked. */
   onTeamPlay: () => void;
   onBench: () => void;
@@ -192,8 +193,8 @@ export function TeamHalf({ side, name, tone, isUs, roster, team, lineup, settleK
         onClick={() => {
           // A finger already reaching for a row must not land on the row a swap just slid in.
           if (swapGuarded(swapShownAt.current, Date.now())) return;
-          if (!out) flashFor([p.id], FLASH_TAP_MS);
-          onQuick(p, type);
+          const taken = onQuick(p, type);
+          if (taken && !out) flashFor([p.id], FLASH_TAP_MS);
         }}
       >
         {text}

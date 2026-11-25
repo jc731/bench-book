@@ -25,7 +25,7 @@ summary for the quarter being checked.
 1. **Tabs.** The check page's header gets a row of quarter tabs, one per finished period (every
    period before the current one; the current one too once the game has ended), in order. A tab reads
    its label (`Q1`, `OT1`) with the status tone the Book's chips use (green matched or fixed, amber
-   unresolved, gray pending or noted); the open quarter's tab is marked current. Screen readers hear
+   unresolved, gray pending; noted is green, as in the Book); the open quarter's tab is marked current. Screen readers hear
    `Q1, ✓ Matched`. Tapping a tab opens that quarter's check and keeps the same return view (Live,
    Book or Final). What was typed on the quarter being left is kept as a draft, exactly as Later keeps
    it, so switching tabs never loses a number. With one finished period there is one tab.

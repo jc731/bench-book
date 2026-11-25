@@ -187,13 +187,13 @@ export function quarterChecksAvailable(g: Game): boolean {
 
 export type CheckTab = { period: number; label: string; status: PeriodStatus; text: string; tone: 'done' | 'off' | 'plain' };
 
-/** One tab per finished period, in order, toned like the Book chip: done (matched/fixed), off (unresolved), else plain. */
+/** One tab per finished period, in order, toned like the Book chip: done (matched/fixed/noted, green as in the Book), off (unresolved), else plain. */
 export function checkTabs(g: Game): CheckTab[] {
   const last = latestFinishedPeriod(g);
   return Array.from({ length: last }, (_, i) => {
     const period = i + 1;
     const { status } = checkPeriod(g, period);
-    const tone = status === 'matched' || status === 'fixed' ? 'done' : status === 'unresolved' ? 'off' : 'plain';
+    const tone = status === 'matched' || status === 'fixed' || status === 'noted' ? 'done' : status === 'unresolved' ? 'off' : 'plain';
     return { period, label: periodLabel(period), status, text: statusChipText(status), tone };
   });
 }

@@ -276,10 +276,10 @@ describe('quarter tabs and the menu item (spec Decided 1-3)', () => {
     const u = checkTabs(saveReconcile(g, 1, 9, null, '', t0));
     expect(u[0]).toMatchObject({ status: 'unresolved', text: 'Mismatch', tone: 'off' });
   });
-  it('a fixed check is done and a noted one is plain', () => {
+  it('a fixed check is done and a noted one is done too, green as in the Book', () => {
     const g = withQ1();
     expect(checkTabs(saveReconcile(g, 1, 2, null, '', t0, true))[0]).toMatchObject({ status: 'fixed', tone: 'done' });
-    expect(checkTabs(saveReconcile(g, 1, 9, null, 'book is off', t0))[0]).toMatchObject({ status: 'noted', tone: 'plain' });
+    expect(checkTabs(saveReconcile(g, 1, 9, null, 'book is off', t0))[0]).toMatchObject({ status: 'noted', tone: 'done' });
   });
   it('an ended game in Q4 lists Q1 to Q4; the open quarter has no tab', () => {
     let g = base();

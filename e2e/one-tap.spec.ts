@@ -137,6 +137,19 @@ test('the double-tap window is 400 ms: a repeat at +300 is dropped, at +500 reco
   await score(page, 6, 0); // records
 });
 
+test('a dropped double tap does not flash: the flash ends 400 ms after the tap that recorded (inv. 3, FLASH_TAP_MS)', async ({ page }) => {
+  const app = await startSeven(page);
+  await freeze(page);
+  const row = app.row('Home', '4');
+  await app.quick2('Home', '4').click();
+  await expect(row).toHaveAttribute('data-flash', '1');
+  await page.clock.runFor(300); // inside the double-tap window: this tap is dropped
+  await app.quick2('Home', '4').click();
+  await page.clock.runFor(150); // 450 ms after the recorded tap; a flash re-armed by the dropped tap would last to 700
+  await expect(row).not.toHaveAttribute('data-flash', '1');
+  await score(page, 2, 0); // and the dropped tap recorded nothing
+});
+
 test('an out row opens the popup and records nothing (inv. 4)', async ({ page }) => {
   const app = await startSeven(page);
   await freeze(page);

@@ -118,13 +118,14 @@ export function Live({ store }: { store: GameStore }) {
     }, '');
   };
   /** A row's +2 or Foul: the same record() as the popup's buttons. An out player's row opens the popup and its warning instead. */
-  const quick = (side: Side, p: Player, type: QuickPlay) => {
+  const quick = (side: Side, p: Player, type: QuickPlay): boolean => {
     const key = quickKey(side, p.id, type);
     const now = Date.now();
-    if (isDoubleTap(lastQuick.current, key, now)) return;
+    if (isDoubleTap(lastQuick.current, key, now)) return false;
     lastQuick.current = { key, at: now };
     if (quickAction(lineOf({ side, p })) === 'open') pick(side, p);
     else record(side, p, type);
+    return true;
   };
   const play = (type: PlayType) => {
     if (!picked) return;
