@@ -218,6 +218,20 @@ export function endChoices(period: number): EndChoices {
   return { overtime: 'Start overtime', endGame: `End game ${note}`, endGameMain: 'End game', endGameNote: note };
 }
 
+/**
+ * Which button of the Q4/OT sheet is the main (white) one: Start overtime when the app's score is tied,
+ * End game when it is not, and neither when no opponent is scored (a one-team game). Orders the choice only.
+ */
+export function endMain(us: number, them: number, hasOpp: boolean): 'overtime' | 'end' | null {
+  if (!hasOpp) return null;
+  return us === them ? 'overtime' : 'end';
+}
+
+/** The bench-tech button's text: `Tech` at zero, then `1 tech`, `2 techs`. */
+export function techText(n: number): string {
+  return n > 0 ? countText(n, 'tech', 'techs') : 'Tech';
+}
+
 export interface Banner {
   period: number;
   text: string;

@@ -390,9 +390,9 @@ test('both teams: a game by number with a halftime fix, a foul-out, a timeout at
     // Their points are their own plays now, never the old OPP_PTS.
     expect(plays.filter((r) => r[c('event')] === 'OPP_PTS')).toHaveLength(0);
 
-    const rowsOf = (team: string, no: string) => plays.filter((r) => r[c('team')] === team && r[c('number')] === no).map((r) => r[c('event')]);
+    const rowsOf = (team: string, no: string) => plays.filter((r) => r[c('team')] === team && r[c('number')] === `#${no}`).map((r) => r[c('event')]);
     expect(rowsOf('opp', '33')).toEqual(['FG3', 'FG2', 'FTM', 'FTM']);
-    expect(plays.filter((r) => r[c('number')] === '33').map((r) => [r[c('team')], r[c('player')], r[c('side')]]))
+    expect(plays.filter((r) => r[c('number')] === '#33').map((r) => [r[c('team')], r[c('player')], r[c('side')]]))
       .toEqual(Array(4).fill(['opp', '', 'away']));
     expect(rowsOf('opp', '24')).toEqual(Array(5).fill('FOUL'));
     // The same number on both teams stays apart.
@@ -405,9 +405,9 @@ test('both teams: a game by number with a halftime fix, a foul-out, a timeout at
 
     // The fixed FT is the one edit, and it now reads FTM; the added foul is the last Q2 row.
     const edited = plays.filter((r) => r[c('edited')] === 'yes');
-    expect(edited.map((r) => [r[c('period')], r[c('team')], r[c('number')], r[c('event')]])).toEqual([['Q2', 'us', '00', 'FTM']]);
+    expect(edited.map((r) => [r[c('period')], r[c('team')], r[c('number')], r[c('event')]])).toEqual([['Q2', 'us', '#00', 'FTM']]);
     const q2 = plays.filter((r) => r[c('period')] === 'Q2');
-    expect(q2[q2.length - 1].slice(c('team'), c('event') + 1)).toEqual(['us', '31', 'Player Six', 'FOUL']);
+    expect(q2[q2.length - 1].slice(c('team'), c('event') + 1)).toEqual(['us', '#31', 'Player Six', 'FOUL']);
 
     const last = plays[plays.length - 1];
     expect([last[c('us_score')], last[c('opp_score')]]).toEqual(['22', '18']);

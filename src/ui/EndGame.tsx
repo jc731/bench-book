@@ -22,6 +22,8 @@ export function EndGame({ store }: { store: GameStore }) {
   const issuePeriods = useRef<{ endedAt: string | undefined; periods: number[] } | null>(null);
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [confirmEnd, setConfirmEnd] = useState(false);
+  // Off by default and not saved: the scorer chooses it each time they export (spec §5).
+  const [namesOut, setNamesOut] = useState(false);
   if (!game) return null;
   if (!issuePeriods.current || issuePeriods.current.endedAt !== game.endedAt) {
     issuePeriods.current = { endedAt: game.endedAt, periods: openIssues(game).map((i) => i.period) };
@@ -37,12 +39,12 @@ export function EndGame({ store }: { store: GameStore }) {
   };
   const reopen = (period: number) => openReconcile(period, 'end');
   const exportOne = (kind: ExportKind) => {
-    download(exportFilename(game, kind), kind === 'book' ? bookCsv(game) : playsCsv(game));
+    download(exportFilename(game, kind, { namesOut }), kind === 'book' ? bookCsv(game, { namesOut }) : playsCsv(game, { namesOut }));
     // A saved file is a fact, not an edit: no undo step.
     update((g, now) => markExported(g, kind, now), `Exported ${EXPORT_NAME[kind]}`, { undoable: false });
   };
   const exportUsage = () => {
-    download(usageFilename(game), usageCsv(game, loadUsage(getStorage().storage, storageKeys(demoActive()), game.id), __APP_VERSION__));
+    download(usageFilename(game, { namesOut }), usageCsv(game, loadUsage(getStorage().storage, storageKeys(demoActive()), game.id), __APP_VERSION__, { namesOut }));
   };
   const endNow = () => {
     update((g, now) => endGame(g, now), 'End game');
@@ -70,6 +72,10 @@ export function EndGame({ store }: { store: GameStore }) {
       </div>
 
       <section class="space-y-3" aria-label="Export">
+        <label class="flex min-h-12 items-center gap-3 text-lg font-semibold">
+          <input type="checkbox" class="h-6 w-6" checked={namesOut} onChange={(e) => setNamesOut(e.currentTarget.checked)} />
+          Leave names out
+        </label>
         {(['book', 'plays'] as const).map((kind) => (
           <div key={kind} class="space-y-1">
             <button

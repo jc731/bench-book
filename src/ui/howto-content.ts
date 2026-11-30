@@ -56,7 +56,7 @@ export const HOWTO_SECTIONS: HowtoSection[] = [
     title: 'Timeouts and bench techs',
     body: [
       "Each team's timeouts are the buttons under its Tech button: Full: 3 means three full ones left, and OT: 1 shows in overtime. One tap takes one. At 0 the button is grayed; a tap asks first, and Take one anyway records it.",
-      "Bench and coach techs go on that team's Tech button, beside + Play, which shows the count in amber once there is one, for example Tech 2.",
+      "Bench and coach techs go on that team's Tech button, beside + Play, which reads Tech, then turns amber with the count once there is one, for example 2 techs.",
     ],
   },
   {
@@ -87,7 +87,7 @@ export const HOWTO_SECTIONS: HowtoSection[] = [
     title: 'Export',
     body: [
       'Final / export, under the ⋯ button, saves the plays and book files, and never ends the game. Change the game after saving and the files read not saved yet: export again. Saved games clear from this phone after 72 hours.',
-      'A quarter marked Not checked exports as pending. One marked Mismatch, with no note, exports as unresolved.',
+      'A quarter marked Not checked exports as pending. One marked Mismatch, with no note, exports as unresolved. In the Book CSV, a score with a * is a running score the app estimated past the last book total you typed. Tick Leave names out above the downloads to blank every name (players, staff, quarter-check notes) and use Home and Away for the teams, for a bug report or a public post; it is off each time you open Final.',
     ],
   },
   {

@@ -20,7 +20,7 @@ describe('how-to content', () => {
   it('gives every section a distinct id', () =>
     expect(new Set(HOWTO_SECTIONS.map((s) => s.id)).size).toBe(HOWTO_SECTIONS.length));
   // 1.1 spec "The list and the swap": the bench-tech button reads Tech, beside + Play, with an amber count.
-  it('puts bench techs on the Tech button beside + Play', () => expect(text('Timeouts and bench techs')).toMatch(/Tech button, beside \+ Play.*amber.*Tech 2/));
+  it('puts bench techs on the Tech button beside + Play', () => expect(text('Timeouts and bench techs')).toMatch(/Tech button, beside \+ Play.*amber.*2 techs/));
   it('puts each team\'s timeouts under its Tech button, with the guard at zero', () => {
     expect(text('Timeouts and bench techs')).toMatch(/buttons under its Tech button/);
     expect(text('Timeouts and bench techs')).toMatch(/Full: 3.*OT: 1/);

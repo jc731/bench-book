@@ -5,6 +5,12 @@ All notable changes to Bench Book are listed here, in the
 
 ## [Unreleased]
 
+- Final has a **Leave names out** checkbox above the downloads: the Book, Plays and Usage CSVs then carry no names (players, staff, teams, quarter-check notes) and every filename is the date only.
+- The bench Tech button reads `Tech`, then `1 tech` or `2 techs` in amber, instead of `Tech 2` beside the timeouts left.
+- The End Q4 / End OT sheet shows the app's score, and the white main button is Start overtime when it is tied and End game when it is not (neither in a one-team game).
+- The Usage CSV counts `quick_plays`: plays recorded with a row's one-tap +2 or Foul.
+- How-to: explains the `*` in the Book CSV and Leave names out.
+
 ## [1.2.1] - 2026-11-30
 
 - A quarter saved with a note shows green on the check tabs, as it does in the Book; the open tab is outlined in blue, the selection color. The +2 button is named "+2" for voice control, and a tap dropped as a repeat no longer flashes the row.

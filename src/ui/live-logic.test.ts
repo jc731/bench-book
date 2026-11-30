@@ -5,7 +5,7 @@ import type { Game } from '../core/types';
 import { describe, expect, it } from 'vitest';
 import type { PeriodCheck } from '../core/reconcile';
 import {
-  TAKE_ANYWAY, namedWho, UNDO_CLEARED_LABEL, benchTechLabel, bonusText, timeoutButtonText, timeoutsLeft, who, zeroTimeoutWarning, countText, endChoices, endPeriodLabel, endSlot, feedbackLine, foulLabel, foulOutLabel, playToast, subLabel, teamFoulsWarn, mayEndGame, oppLabel, playLabel, reconcileBanner, timeoutLabel,
+  TAKE_ANYWAY, namedWho, UNDO_CLEARED_LABEL, benchTechLabel, bonusText, timeoutButtonText, timeoutsLeft, who, zeroTimeoutWarning, countText, endChoices, endMain, techText, endPeriodLabel, endSlot, feedbackLine, foulLabel, foulOutLabel, playToast, subLabel, teamFoulsWarn, mayEndGame, oppLabel, playLabel, reconcileBanner, timeoutLabel,
   END_GUARD_MS, endTapAllowed, stripPeriodText, subButtonText, undoAriaLabel,
 } from './live-logic';
 import type { Lineup } from '../core/lineup';
@@ -391,5 +391,21 @@ describe('feedbackLine tip', () => {
   });
   it('without a tip the entry is null as before', () => {
     expect(feedbackLine(null, null, null).entry).toBeNull();
+  });
+});
+
+// Spec §4 and invariant 10: the app's score picks the Q4/OT sheet's main button.
+describe('endMain', () => {
+  it('is overtime when tied, end when not, null with no opponent scored', () => {
+    expect(endMain(42, 42, true)).toBe('overtime');
+    expect(endMain(44, 42, true)).toBe('end');
+    expect(endMain(0, 0, false)).toBeNull();
+  });
+});
+
+// Spec §3: the bench tech button's text.
+describe('techText', () => {
+  it('reads Tech, 1 tech, 2 techs', () => {
+    expect([0, 1, 2].map(techText)).toEqual(['Tech', '1 tech', '2 techs']);
   });
 });

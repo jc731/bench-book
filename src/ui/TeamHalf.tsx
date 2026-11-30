@@ -4,7 +4,7 @@ import type { Lineup } from '../core/lineup';
 import { isOvertime } from '../core/periods';
 import type { Player, TimeoutKind } from '../core/types';
 import {
-  BENCH_CARD_TEXT, FLASH_SWAP_MS, FLASH_TAP_MS, SETTLE_MS, countText, movedUp, movedUpText, numberAreaLabel, quickLabel, rowGroupLabel,
+  BENCH_CARD_TEXT, FLASH_SWAP_MS, FLASH_TAP_MS, SETTLE_MS, countText, techText, movedUp, movedUpText, numberAreaLabel, quickLabel, rowGroupLabel,
   scrollBackAllowed, shownLayout, subButtonText, swapGuarded, teamFoulsWarn, timeoutButtonText, timeoutsLeft, type QuickPlay, type TeamTag,
 } from './live-logic';
 
@@ -298,12 +298,9 @@ export function TeamHalf({ side, name, tone, isUs, roster, team, lineup, settleK
               aria-label={`${BENCH_CARD_TEXT}${team.benchTechs > 0 ? `, ${countText(team.benchTechs, 'tech', 'techs')}` : ''}`}
               onClick={onBench}
             >
-              <span>Tech</span>
-              {team.benchTechs > 0 && (
-                <span class={`shrink-0 tabular-nums ${t.foulsWarn}`} data-testid="bench-techs">
-                  {team.benchTechs}
-                </span>
-              )}
+              <span class={team.benchTechs > 0 ? `shrink-0 ${t.foulsWarn}` : undefined} data-testid={team.benchTechs > 0 ? 'bench-techs' : undefined}>
+                {techText(team.benchTechs)}
+              </span>
             </button>
           </div>
           {/* One tap takes the timeout. A count at zero draws grayed but stays tappable (it asks first). */}

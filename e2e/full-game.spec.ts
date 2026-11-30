@@ -443,16 +443,16 @@ test('full game: every number on screen and in both CSVs', async ({ page }) => {
 
     // The edit: one row, now #0 in Q3.
     const edited = plays.filter((r) => r[c('edited')] === 'yes');
-    expect(edited.map((r) => [r[c('period')], r[c('number')], r[c('event')]])).toEqual([['Q3', '0', 'FG2']]);
+    expect(edited.map((r) => [r[c('period')], r[c('number')], r[c('event')]])).toEqual([['Q3', '#0', 'FG2']]);
 
     // The missed play, added from the check, is the last Q2 row.
     const q2 = plays.filter((r) => r[c('period')] === 'Q2').map((r) => `${r[c('number')]} ${r[c('event')]}`);
-    expect(q2[q2.length - 1]).toBe('31 FG2');
+    expect(q2[q2.length - 1]).toBe('#31 FG2');
 
     // The move: the first two Q4 rows are the plays entered before End Q3.
     const q4 = plays.filter((r) => r[c('period')] === 'Q4').map((r) => `${r[c('team')]} ${r[c('number')]} ${r[c('event')]}`);
     // Their +2 goes through their + Play with no number, so it is a their-side FG2 with a blank number.
-    expect(q4.slice(0, 2)).toEqual(['us 0 FG2', 'opp  FG2']);
+    expect(q4.slice(0, 2)).toEqual(['us #0 FG2', 'opp  FG2']);
   });
 });
 

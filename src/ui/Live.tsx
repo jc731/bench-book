@@ -14,7 +14,7 @@ import { newClock } from './clock-logic';
 import { loadPrefs, savePrefs } from '../core/storage';
 import { sideOrder } from './stats-logic';
 import {
-  BENCH_TECH_TEXT, END_GUARD_MS, TAKE_ANYWAY, halfName, endTapAllowed, namedWho, endChoices, endPeriodLabel, endSlot, feedbackLine, foulLabel, playLabel, playToast, reconcileBanner,
+  BENCH_TECH_TEXT, END_GUARD_MS, TAKE_ANYWAY, halfName, endTapAllowed, namedWho, endChoices, endMain, endPeriodLabel, endSlot, feedbackLine, foulLabel, playLabel, playToast, reconcileBanner,
   outReason, subLabel, timeoutLabel, timeoutsLeft, undoAriaLabel, zeroTimeoutWarning, type PlayType, type Toast,
   ROW_TIP, isDoubleTap, quickAction, quickKey, type QuickPlay, type QuickTap,
 } from './live-logic';
@@ -28,6 +28,8 @@ import { getStorage, type GameStore } from './store';
 const barBase = 'min-h-12 rounded-lg bg-slate-800 px-1 text-sm font-semibold active:bg-slate-700 disabled:opacity-40';
 const bar = `${barBase} border border-slate-500`;
 const opt = 'min-h-14 rounded-xl bg-slate-600 text-xl font-bold active:bg-slate-500';
+// The Q4/OT sheet's main button: white fill, no colored border (docs/colors.md).
+const optMain = 'min-h-14 rounded-xl bg-white text-xl font-bold text-slate-900 active:bg-slate-200';
 // The End slot's color says what it ends: blue (the action color) a quarter, red the game (Q4 and OT). Final is plain.
 const endTone = {
   quarter: 'border-2 border-sky-400 text-sky-300',
@@ -124,7 +126,11 @@ export function Live({ store }: { store: GameStore }) {
     if (isDoubleTap(lastQuick.current, key, now)) return false;
     lastQuick.current = { key, at: now };
     if (quickAction(lineOf({ side, p })) === 'open') pick(side, p);
-    else record(side, p, type);
+    else {
+      record(side, p, type);
+      // Only the one-tap path that recorded counts as quick (spec §2, invariant 6).
+      store.bump('quickPlays');
+    }
     return true;
   };
   const play = (type: PlayType) => {
@@ -387,15 +393,38 @@ export function Live({ store }: { store: GameStore }) {
       )}
       {sheet === 'endPeriod' && (
         <Sheet title={`End ${periodLabel(period)}`} onClose={() => !endGuarded() && setSheet(null)}>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" class={`${opt} border-2 border-sky-400 disabled:opacity-40`} disabled={endCooling} onClick={startOt}>
-              {endChoices(period).overtime}
-            </button>
-            <button type="button" class={`${opt} border-2 border-red-500 leading-tight disabled:opacity-40`} disabled={endCooling} onClick={doEndGame}>
-              <span class="block">{endChoices(period).endGameMain}</span>{' '}
-              <span class="block text-sm font-semibold">{endChoices(period).endGameNote}</span>
-            </button>
-          </div>
+          {(() => {
+            // A one-team game has no scored opponent: no main button (spec §4).
+            const hasOpp = game.oppRoster.length > 0 || game.events.some((e) => e.side === 'them');
+            const main = endMain(d.usTotal, oppTotal(game), hasOpp);
+            const choices = endChoices(period);
+            return (
+              <>
+                <p class="mb-3 text-center text-lg font-semibold" data-testid="end-app-score">
+                  App score: Home {total(home)}, Away {total(home === 'us' ? 'them' : 'us')}
+                </p>
+                <div class="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    class={`${main === 'overtime' ? optMain : `${opt} border-2 border-sky-400`} disabled:opacity-40`}
+                    disabled={endCooling}
+                    onClick={startOt}
+                  >
+                    {choices.overtime}
+                  </button>
+                  <button
+                    type="button"
+                    class={`${main === 'end' ? optMain : `${opt} border-2 border-red-500`} leading-tight disabled:opacity-40`}
+                    disabled={endCooling}
+                    onClick={doEndGame}
+                  >
+                    <span class="block">{choices.endGameMain}</span>{' '}
+                    <span class="block text-sm font-semibold">{choices.endGameNote}</span>
+                  </button>
+                </div>
+              </>
+            );
+          })()}
         </Sheet>
       )}
       {sheet === 'menu' && (

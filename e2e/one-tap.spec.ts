@@ -84,7 +84,7 @@ test('row +2 and popup +2 save the same event; so do Foul and Foul (inv. 1)', as
   expect(key(plays[2])).toBe(key(plays[3])); // Foul: row, then popup
   expect(plays[0][c('event')]).toBe('FG2');
   expect(plays[2][c('event')]).toBe('FOUL');
-  expect(plays[0][c('number')]).toBe('4'); // not an empty cell on both sides
+  expect(plays[0][c('number')]).toBe('#4'); // spec 6, inv. 9: written with its #; not an empty cell on both sides
 });
 
 test('one row tap is one play and one tap (inv. 2)', async ({ page }) => {
