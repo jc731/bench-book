@@ -119,7 +119,7 @@ export function SubSheet({ game, side, start, onRecord, onClose }: Props) {
       </div>
       <div class="mt-3 flex min-h-11 items-center justify-between gap-2">
         {mode === 'set' ? (
-          <span class={`text-sm font-semibold ${count === 5 ? 'text-green-400' : 'text-slate-300'}`} data-testid="sub-count" aria-live="polite">
+          <span class={`text-sm font-semibold ${count === 5 ? 'text-emerald-300' : 'text-slate-300'}`} data-testid="sub-count" aria-live="polite">
             {count} on the floor
           </span>
         ) : (
