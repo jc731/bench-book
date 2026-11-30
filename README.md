@@ -7,8 +7,8 @@ with the book page after the game.
 
 The paper scorebook stays the official record. Bench Book sits beside it.
 
-**Open it:** <https://quiet-swan-ee2365.netlify.app>. To look around without a real roster, add
-`?demo` to the address: <https://quiet-swan-ee2365.netlify.app/?demo>.
+**Open it:** <https://bench-book-app.netlify.app>. To look around without a real roster, add
+`?demo` to the address: <https://bench-book-app.netlify.app/?demo>.
 
 <img src="public/howto/reading-the-screen.png" alt="The live screen in Q1: Home on the left with light rows, Away on the right with dark ones, one row per player showing the number, small gray points, foul dots and two buttons, +2 and Foul; the score and Away shoots at the top; Undo, Book, End Q1 and the three-dot menu on the bottom bar." width="300">
 
