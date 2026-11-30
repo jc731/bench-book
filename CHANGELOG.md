@@ -5,6 +5,8 @@ All notable changes to Bench Book are listed here, in the
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-11-30
+
 - The sub sheet's count turns the same green as every other "done" mark when five are on the floor.
 
 ## [1.3.0] - 2026-11-30
