@@ -13,7 +13,8 @@
     "howto:shots": "playwright test -c playwright.howto.config.ts",
     "release": "node scripts/release.mjs",
     "check": "astro check && tsc --noEmit && vitest run",
-    "ux:stats": "node scripts/ux-audit/transcript-stats.mjs"
+    "ux:stats": "node scripts/ux-audit/transcript-stats.mjs",
+    "colors:sync": "node scripts/colors-sync.mjs"
   },
   "dependencies": {
     "@astrojs/preact": "^6.1.4",
