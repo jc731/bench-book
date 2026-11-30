@@ -39,7 +39,7 @@ export const HOWTO_SECTIONS: HowtoSection[] = [
     title: 'A player with no row',
     body: [
       'Under each half\'s rows is a dashed + Play button. Tap it, pick the play, and Whose number? asks who: type the number to credit that player (a new number joins that team), or tap No number to give it to the team only.',
-      'Stop asking this game does the same as No number and skips the question for that team from then on.',
+      'Stop asking this game does the same as No number and skips the question for that team from then on. To ask again, open that team\'s + Play and tap Ask whose number again.',
     ],
   },
   {

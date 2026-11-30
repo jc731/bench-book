@@ -152,7 +152,9 @@ export function Setup({ store }: { store: GameStore }) {
       </div>
 
       <RosterEditor label="Roster" players={roster} onChange={setRoster} idPrefix="Player" />
+      <p class="-mt-3 mb-4 text-sm text-slate-300">The first five start. Change them with Starters before the first play.</p>
       <RosterEditor label="Their roster (optional)" players={oppRoster} onChange={setOppRoster} idPrefix="Their player" />
+      <p class="-mt-3 mb-4 text-sm text-slate-300">The first five start. Change them with Starters before the first play.</p>
 
       <details class="mb-6 rounded-lg border border-slate-600 bg-slate-800/50 p-3">
         <summary class="min-h-11 cursor-pointer py-2 font-semibold">Game details</summary>

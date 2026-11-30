@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { Player } from '../core/types';
-import { NO_NUMBER, OUT_ANYWAY, OUT_WARNING, STOP_ASKING, WHOSE_NUMBER, playButtonText, type PlayType, type Toast } from './live-logic';
+import { ASK_AGAIN, NO_NUMBER, OUT_ANYWAY, OUT_WARNING, STOP_ASKING, WHOSE_NUMBER, playButtonText, type PlayType, type Toast } from './live-logic';
 
 /** Bottom sheet over a dimmed backdrop; tapping the backdrop or pressing Escape closes it. */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ComponentChildren }) {
@@ -87,9 +87,11 @@ interface Props {
   subRow?: { text: string; onSub: () => void } | null;
   /** Keep the sub row's space, hidden, when there is no row: the live screen's sheets, so their plays sit at one height. */
   reserveSubRow?: boolean;
+  /** A team's + Play while Stop asking is on for it: the way back to Whose number?. It takes the sub row's place (+ Play has no sub row). */
+  onAskAgain?: (() => void) | null;
 }
 
-export function EventSheet({ player, title, toast, onPlay, onUndo, onRedo, onClose, out = null, subRow = null, reserveSubRow = false }: Props) {
+export function EventSheet({ player, title, toast, onPlay, onUndo, onRedo, onClose, out = null, subRow = null, reserveSubRow = false, onAskAgain = null }: Props) {
   return (
     <Sheet title={title ?? (player ? `#${player.number} ${player.name}`.trim() : '')} onClose={onClose}>
       <PlayButtons out={out} onPlay={onPlay} />
@@ -116,7 +118,18 @@ export function EventSheet({ player, title, toast, onPlay, onUndo, onRedo, onClo
       {/* Below everything else and apart from it. Gray: an ordinary button. On the live screen its space is kept,
           hidden, when there is no row (an untracked team, an out player, + Play), so the plays sit at one height on
           every sheet there; the check's Add play has no sub row and no blank footer. */}
-      {(subRow || reserveSubRow) && (
+      {onAskAgain && !subRow && (
+        <div class="mt-3 border-t border-slate-600 pt-3">
+          <button
+            type="button"
+            class="block min-h-11 w-full rounded-lg border border-slate-400 font-semibold text-slate-200 active:bg-slate-700"
+            onClick={onAskAgain}
+          >
+            {ASK_AGAIN}
+          </button>
+        </div>
+      )}
+      {(subRow || reserveSubRow) && !(onAskAgain && !subRow) && (
         <div class={`mt-3 border-t border-slate-600 pt-3 ${subRow ? '' : 'invisible'}`} aria-hidden={subRow ? undefined : true}>
           <button
             type="button"

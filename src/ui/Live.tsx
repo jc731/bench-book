@@ -161,6 +161,12 @@ export function Live({ store }: { store: GameStore }) {
     record(side, p, type);
     if (!isFt(type)) setPicked(null);
   };
+  /** The way back from Stop asking: one undoable entry for that team only, no play and no plays count (spec 8). */
+  const askAgain = () => {
+    if (!picked) return;
+    const { side } = picked;
+    update((g) => ({ ...g, noNumbers: { ...g.noNumbers, [side]: false } }), `Asking whose number again (${sideName(game, side)})`);
+  };
   /** No number / Stop asking: the team's play. A free throw goes back to the team's sheet for the pair. */
   const recordNoNumber = (stopAsking: boolean) => {
     if (!picked || !asking) return;
@@ -360,6 +366,7 @@ export function Live({ store }: { store: GameStore }) {
           onClose={() => setPicked(null)}
           subRow={subRowFor(picked)}
           reserveSubRow
+          onAskAgain={!picked.p && game.noNumbers?.[picked.side] ? askAgain : null}
         />
       )}
       {subbing && (

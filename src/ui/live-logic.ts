@@ -305,6 +305,8 @@ export const OUT_ANYWAY = 'Enter a play anyway';
 export const WHOSE_NUMBER = 'Whose number?';
 export const NO_NUMBER = 'No number';
 export const STOP_ASKING = 'Stop asking this game';
+/** The way back, on that team's + Play sheet while Stop asking is on (1.4, spec 8). */
+export const ASK_AGAIN = 'Ask whose number again';
 
 /**
  * The toast for one play, worded from the game the play was applied to (`before`), so the label and the

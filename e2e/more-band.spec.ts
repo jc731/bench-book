@@ -178,3 +178,58 @@ test('a roster that shrinks until everything fits loses the band (Review Focus 1
   await expect(ui(page).half('Home').getByRole('group')).toHaveCount(5);
   await expect(bandOf(page, 'Home')).toHaveCount(0);
 });
+
+/*
+ * 1.4 two small fixes (spec items 7 and 8; invariants 11 and 12). Expected wording is the spec's.
+ */
+test('Setup shows the first-five line under both rosters (inv. 12, spec 7)', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('The first five start. Change them with Starters before the first play.')).toHaveCount(2);
+});
+
+test('Ask whose number again: Away only, one undoable entry, no play, no plays count (inv. 11, spec 8)', async ({ page }) => {
+  const app = await setup(page, 6, 6);
+  const dialog = page.getByRole('dialog');
+  const ask = dialog.getByRole('button', exact('Ask whose number again'));
+  const plusPlay = (side: Side) => app.half(side).getByRole('button', exact('+ Play'));
+
+  // Stop asking on Away (this records one play).
+  await plusPlay('Away').click();
+  await expect(ask).toHaveCount(0); // not offered while asking is on
+  await dialog.getByRole('button', exact('+2')).click();
+  await dialog.getByRole('button', exact('Stop asking this game')).click();
+  await score(page, 0, 2);
+
+  // Away's + Play now offers the way back; tapping it records no play.
+  await plusPlay('Away').click();
+  await expect(ask).toBeVisible();
+  await ask.click();
+  await score(page, 0, 2);
+  await expect(dialog.getByTestId('sheet-status')).toHaveText('Asking whose number again (Away)');
+  await expect(ask).toHaveCount(0);
+
+  // Undo puts Stop asking back, so the button shows again.
+  await dialog.getByRole('button', exact('Undo')).click();
+  await expect(ask).toBeVisible();
+  await ask.click();
+  await expect(ask).toHaveCount(0);
+  await dialog.getByRole('button', exact('Done')).click();
+
+  // The next Away + Play asks Whose number?; Home's setting is unchanged (it asked all along).
+  await plusPlay('Away').click();
+  await dialog.getByRole('button', exact('+2')).click();
+  await expect(dialog).toHaveAccessibleName('Whose number?');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await plusPlay('Home').click();
+  await expect(ask).toHaveCount(0);
+  await dialog.getByRole('button', exact('+2')).click();
+  await expect(dialog).toHaveAccessibleName('Whose number?');
+  await page.keyboard.press('Escape');
+  await score(page, 0, 2);
+
+  // Usage: the toggle bumped no plays count; one play was recorded.
+  await app.openEnd();
+  const rows = await downloadCsv(page, page.getByRole('button', { name: 'Usage CSV', exact: true }));
+  expect(Number(rows[1][rows[0].indexOf('plays')])).toBe(1);
+});
