@@ -529,6 +529,15 @@ describe('names-out export (spec §5, inv. 8)', () => {
       expect(changed).toBeGreaterThan(0);
     };
     sameExceptNames(parse(bookCsv(g)), parse(bookCsv(g, out)));
+    // Exact replacement values (spec §5): a blanked cell changed to 'x' must fail.
+    const nb = parse(bookCsv(g, out));
+    const noteCol = nb.find((r) => r[0] === 'Period')!.indexOf('Note');
+    const q1 = nb.find((r) => r[0] === 'Q1' && r.length === nb.find((x) => x[0] === 'Period')!.length)!;
+    expect(q1[noteCol]).toBe('');
+    expect(nb.find((r) => r[0] === 'Away' && r.length === 1)).toBeTruthy(); // opponent block title
+    const scoreIdx = nb.findIndex((r) => r[0].startsWith('Score by period'));
+    expect(nb[scoreIdx + 2][0]).toBe('Home');
+    expect(nb[scoreIdx + 3][0]).toBe('Away');
     sameExceptNames(parse(playsCsv(g)), parse(playsCsv(g, out)));
     const u = { ...ZERO_USAGE, taps: 3, plays: 2, quickPlays: 1 };
     expect(usageCsv(g, u, '1.3.0', out)).toBe(usageCsv(g, u, '1.3.0'));

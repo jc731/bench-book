@@ -92,6 +92,11 @@ describe('fixes (D8)', () => {
 });
 
 describe('loadUsage, old record (spec §2, inv. 7)', () => {
+  test('a saved quickPlays: 3 loads as 3', () => {
+    const s = mem();
+    s.setItem(real.usagePrefix + 'g1', JSON.stringify({ taps: 5, plays: 4, quickPlays: 3 }));
+    expect(loadUsage(s, real, 'g1').quickPlays).toBe(3);
+  });
   test('a record saved without quickPlays reads quickPlays as 0', () => {
     const s = mem();
     s.setItem(real.usagePrefix + 'g1', JSON.stringify({ taps: 5, plays: 2 }));
