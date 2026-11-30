@@ -10,6 +10,7 @@ All notable changes to Bench Book are listed here, in the
 - The End Q4 / End OT sheet shows the app's score, and the white main button is Start overtime when it is tied and End game when it is not (neither in a one-team game).
 - The Usage CSV counts `quick_plays`: plays recorded with a row's one-tap +2 or Foul.
 - How-to: explains the `*` in the Book CSV and Leave names out.
+- The activity swap shows half a second after the play that causes it, instead of after a 2 s pause in tapping, and the rows slide to their new places (no slide with reduced motion). A play on a half scrolls its list to the top, even after you scrolled it; Undo and Redo never scroll it.
 
 ## [1.2.1] - 2026-11-30
 

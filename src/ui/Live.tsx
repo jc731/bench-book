@@ -81,6 +81,18 @@ export function Live({ store }: { store: GameStore }) {
   };
   // The last row +2 or Foul, so a double tap on the same button records once (spec invariant 3).
   const lastQuick = useRef<QuickTap | null>(null);
+  // Per half: whether the game's latest change was a play entered on Live for that side, so its swap
+  // scrolls the list to the top. Undo and Redo clear both: their swap never scrolls (spec §1.3).
+  const [scrollOnSwap, setScrollOnSwap] = useState<Record<Side, boolean>>({ us: false, them: false });
+  const playedOn = (side: Side) => setScrollOnSwap((s) => (s[side] ? s : { ...s, [side]: true }));
+  const undoLive = () => {
+    setScrollOnSwap({ us: false, them: false });
+    undo();
+  };
+  const redoLive = () => {
+    setScrollOnSwap({ us: false, them: false });
+    redo();
+  };
   // 1.1: the first live screen on a device shows the row tip once, as the feedback line's entry until a
   // play replaces it. The flag is saved as soon as a game shows it, so a second game never does.
   const [tip, setTip] = useState<string | null>(() => (loadPrefs(store.storage, store.keys).rowTipShown ? null : ROW_TIP));
@@ -105,6 +117,7 @@ export function Live({ store }: { store: GameStore }) {
   const endCh = endChoices(period);
 
   const add = (draft: EventDraft, label: string) => {
+    playedOn(draft.side ?? 'us');
     update((g, now) => appendEvent(g, draft, now), label);
     store.bump('plays');
   };
@@ -115,6 +128,7 @@ export function Live({ store }: { store: GameStore }) {
   /** Records one play; a new player joins the roster and Stop asking is set in the same entry, so one Undo takes it all back. The toast is worded from the game the play is applied to. */
   const record = (side: Side, p: Player | null, type: PlayType, opts: { newPlayer?: boolean; stopAsking?: boolean } = {}) => {
     store.bump('plays');
+    playedOn(side);
     update((g, now) => {
       let h = opts.newPlayer && p ? addPlayer(g, side, p, now) : g;
       if (opts.stopAsking) h = { ...h, noNumbers: { ...h.noNumbers, [side]: true } };
@@ -269,6 +283,7 @@ export function Live({ store }: { store: GameStore }) {
             team={teamOf(side)}
             lineup={lineup(game, side)}
             settleKey={`${game.id}:${(game.subs ?? []).filter((s) => s.side === side).length}`}
+            scrollOnSwap={scrollOnSwap[side]}
             period={period}
             onPick={(p) => pick(side, p)}
             onQuick={(p, type) => quick(side, p, type)}
@@ -289,7 +304,7 @@ export function Live({ store }: { store: GameStore }) {
           line={line}
           class="shrink-0 border-t border-slate-600"
           onPrompt={(p) => (p.kind === 'check' ? openReconcile(p.period, 'live') : openEnd())}
-          onRedo={redo}
+          onRedo={redoLive}
         />
       )}
 
@@ -301,7 +316,7 @@ export function Live({ store }: { store: GameStore }) {
             disabled={!canUndo || endCooling}
             aria-label={undoAriaLabel(canUndo, game.events.length > 0)}
             aria-describedby={line.entry?.undoable ? 'feedback-text' : undefined}
-            onClick={() => !endGuarded() && undo()}
+            onClick={() => !endGuarded() && undoLive()}
           >
             Undo
           </button>
@@ -340,8 +355,8 @@ export function Live({ store }: { store: GameStore }) {
           out={outReason(lineOf(picked))}
           toast={toast === sheetOpenedWith.current ? null : toast}
           onPlay={play}
-          onUndo={undo}
-          onRedo={redo}
+          onUndo={undoLive}
+          onRedo={redoLive}
           onClose={() => setPicked(null)}
           subRow={subRowFor(picked)}
           reserveSubRow

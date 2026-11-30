@@ -306,7 +306,7 @@ test('both teams: a game by number with a halftime fix, a foul-out, a timeout at
     // Every Q3 and Q4 scorer of ours was in the halftime five: no promotion. Theirs is still 6 on.
     expect(await app.floorOf('Home')).toEqual(['4', '00', '0', '23', '44']);
     // Changed 2026-11-23 (activity swap): compared as a set. The card order now depends on whether the
-    // scorer paused 2 s (SETTLE_MS, real time in this test), so the order is checked in game.spec's activity-swap test.
+    // swap's 500 ms beat (SWAP_BEAT_MS, real time in this test) had passed, so the order is checked in game.spec's activity-swap test.
     expect((await app.floorOf('Away')).sort()).toEqual(['10', '15', '21', '33', '4', '5']);
     await expect(app.subButton('Home')).toHaveText('Sub');
     await app.endPeriodThen('Q4', 'End game (no overtime)');

@@ -7,7 +7,10 @@ import { colorContrast, OPPONENT, TEAM, ui, type Side } from './fixture';
  * plus the review focus points of the build plan. Timing tests run on Playwright's fake clock, frozen
  * after Start game so only `runFor` moves it. Nothing here imports from src/; invented names only.
  * Preact runs an effect after the next frame, which on the frozen clock is the first few ms of the
- * next `runFor`; so a settle wait "after a tap" ends a few ms past SETTLE_MS (2 s) of fake time.
+ * next `runFor`. The 1.3 swap beat (SWAP_BEAT_MS, 500 ms) starts in a layout effect, at the tap's own
+ * render, so a swap shows 500 ms after the tap; the slide (SLIDE_MS, 250 ms) runs on requestAnimationFrame,
+ * which the fake clock drives too. 1.3 sources: docs/superpowers/specs/2026-11-30-1-3-batch-design.md
+ * §1 and its invariants 1-5.
  */
 const exact = (name: string) => ({ name, exact: true });
 const savedGame = (page: Page) => page.evaluate(() => localStorage.getItem('benchbook:game'));
@@ -28,6 +31,12 @@ const spyScrollTo = (page: Page) =>
   });
 const scrollBehaviors = (page: Page) => page.evaluate(() => (window as unknown as { __scrolls: string[] }).__scrolls);
 const listOf = (page: Page, side: Side) => ui(page).half(side).getByTestId('row-list');
+/** Every row's computed transform on a half, keyed by number. */
+const transforms = (page: Page, side: Side) =>
+  ui(page).half(side).getByRole('group').evaluateAll((els) =>
+    Object.fromEntries(els.map((el) => [el.getAttribute('aria-label')!.replace(/^(Home|Away) #(\S+),.*$/, '$2'), getComputedStyle(el).transform])));
+/** The rows a list shows, scrolled to its foot by script (not a wheel or touch). */
+const scrollToFoot = (page: Page, side: Side) => listOf(page, side).evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
 
 /** Setup with `home` players numbered 10.. and, when `away` is given, that many opponents numbered 30.. . */
 async function setup(page: Page, home: number, away?: number) {
@@ -172,29 +181,114 @@ test('an out row opens the popup and records nothing (inv. 4)', async ({ page })
   expect(afterOut).toBe(before); // nothing recorded
 });
 
-test('the swap moves the player up after 2 s, scrolls to top, and leaves the saved game alone (inv. 5)', async ({ page }) => {
+test('the swap shows 500 ms after the play: unchanged at +450, changed at +550; it scrolls to top and leaves the saved game alone (inv. 1, 4, 5)', async ({ page }) => {
   const app = await setup(page, 12);
   await freeze(page);
   const list = listOf(page, 'Home');
-  // Programmatic, not a wheel: a hand scroll holds the list for 5 s (Review Focus 4, its own test).
   expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
-  await list.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
+  await scrollToFoot(page, 'Home');
   const before = await order(page, 'Home');
   expect(before.slice(0, 5)).toEqual(['10', '11', '12', '13', '14']);
   await app.quick2('Home', '21').click(); // the last bench player, below the fold
   const saved = await savedGame(page);
   expect(saved, 'a game is saved after the tap').not.toBeNull(); // two nulls would compare equal below
-  await page.clock.runFor(1900);
-  expect(await order(page, 'Home')).toEqual(before); // not yet
-  await page.clock.runFor(200);
+  await page.clock.runFor(450);
+  expect(await order(page, 'Home')).toEqual(before); // inv. 1: not yet at 450 ms
+  await page.clock.runFor(100);
+  expect((await order(page, 'Home')).slice(0, 5)).toContain('21'); // inv. 1: changed at 550 ms
   await expect(app.half('Home').getByTestId('swap-status')).toHaveText('#21 moved up');
-  expect((await order(page, 'Home')).slice(0, 5)).toContain('21');
-  // Spec "scroll to top": the reorder alone leaves 0, so the old position is restored first and the
+  // Inv. 4 / spec §1.3: the reorder alone leaves 0, so the old position is restored first and the
   // scrollTo effect carries it there. Deleting that effect leaves the list at the old position.
   await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(0);
+  await page.clock.runFor(2000); // past the slide (250 ms) and the swap flash (1 s)
   const after = await savedGame(page);
   expect(after).not.toBeNull();
-  expect(after).toBe(saved); // inv. 5: display order never changes the saved game
+  expect(JSON.parse(after!)).toEqual(JSON.parse(saved!)); // inv. 5: display order never changes the saved game
+});
+
+test('two plays on one half 300 ms apart make one swap, 500 ms after the first, and both moved-up rows flash (inv. 2)', async ({ page }) => {
+  const app = await setup(page, 12);
+  await freeze(page);
+  const before = await order(page, 'Home');
+  await app.quick2('Home', '21').click();
+  await page.clock.runFor(300);
+  await app.quick2('Home', '20').click(); // 300 ms later: inside the beat, so it must not push the deadline back
+  await page.clock.runFor(150); // 450 ms after the first
+  expect(await order(page, 'Home')).toEqual(before);
+  await page.clock.runFor(100); // 550 ms after the first, 250 after the second: a restarted timer would wait to 800
+  const top = (await order(page, 'Home')).slice(0, 5);
+  expect(top).toContain('21');
+  expect(top).toContain('20');
+  await expect(app.half('Home').getByTestId('swap-status')).toHaveText('#21 and #20 moved up'); // one swap names both, in top-five order: #21 played first, so took #10's slot
+  // At 750 ms #20's own tap flash (FLASH_TAP_MS 400 from 300) is over; the swap's (FLASH_SWAP_MS 1 s) is not.
+  await page.clock.runFor(200);
+  await expect(app.row('Home', '21')).toHaveAttribute('data-flash', '1');
+  await expect(app.row('Home', '20')).toHaveAttribute('data-flash', '1');
+});
+
+test('taps and a list scroll during the beat do not delay the swap (inv. 2)', async ({ page }) => {
+  const app = await setup(page, 12);
+  await freeze(page);
+  const before = await order(page, 'Home');
+  const list = listOf(page, 'Home');
+  await app.quick2('Home', '21').click();
+  await page.clock.runFor(150);
+  await page.mouse.click(195, 12); // the score in the strip: a touch, not a button (it restarted the 1.1 wait)
+  const box = (await list.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, 200); // a hand scroll of the list
+  await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await page.clock.runFor(150);
+  await page.mouse.click(195, 12);
+  await page.clock.runFor(150); // 450 ms after the play
+  expect(await order(page, 'Home')).toEqual(before);
+  await page.clock.runFor(100); // 550 ms
+  expect((await order(page, 'Home')).slice(0, 5)).toContain('21');
+});
+
+test("the other half's play during the beat does not move this half's deadline (Review Focus 1)", async ({ page }) => {
+  const app = await setup(page, 12, 12);
+  await freeze(page);
+  const home = await order(page, 'Home');
+  const away = await order(page, 'Away');
+  await app.quick2('Home', '21').click();
+  await page.clock.runFor(300);
+  await app.quick2('Away', '41').click(); // Away's own beat runs from here, to 800
+  await page.clock.runFor(250); // 550 ms after Home's play
+  expect((await order(page, 'Home')).slice(0, 5)).toContain('21');
+  expect(await order(page, 'Away')).toEqual(away); // 250 ms into Away's beat: not yet
+  await page.clock.runFor(300); // 550 ms after Away's play
+  expect((await order(page, 'Away')).slice(0, 5)).toContain('41');
+  expect(home).not.toEqual(await order(page, 'Home')); // the comparison above was against a real change
+});
+
+test('the moved rows slide: a transform shortly after the swap, none once SLIDE_MS has passed (spec §1.2)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const app = await setup(page, 12);
+  await freeze(page);
+  await app.quick2('Home', '21').click();
+  await page.clock.runFor(520); // the swap landed at 500; 20 ms into the 250 ms slide
+  const mid = await transforms(page, 'Home');
+  expect(mid['21'], '#21 slides up from its old place').not.toBe('none');
+  expect(mid['10'], '#10, the longest-idle top row, slides down to #21\'s old place').not.toBe('none');
+  expect(mid['11'], 'a row that did not move has no transform').toBe('none');
+  await page.clock.runFor(300); // 820 ms: SLIDE_MS (250) after the swap has passed
+  const end = await transforms(page, 'Home');
+  expect(Object.values(end).every((t) => t === 'none'), JSON.stringify(end)).toBe(true);
+});
+
+test('with reduced motion no row has a transform during the swap (inv. 3)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const app = await setup(page, 12);
+  await freeze(page);
+  await app.quick2('Home', '21').click();
+  await page.clock.runFor(510);
+  await expect(app.half('Home').getByTestId('swap-status')).toHaveText('#21 moved up'); // the swap did land
+  for (const at of [510, 600, 700]) {
+    const all = await transforms(page, 'Home');
+    expect(Object.values(all).every((t) => t === 'none'), `at +${at} ms: ${JSON.stringify(all)}`).toBe(true);
+    if (at < 700) await page.clock.runFor(at === 510 ? 90 : 100);
+  }
 });
 
 test('with reduced motion the swap jumps the list to the top at once (spec: smooth unless reduced motion)', async ({ page }) => {
@@ -205,7 +299,7 @@ test('with reduced motion the swap jumps the list to the top at once (spec: smoo
   await list.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
   await spyScrollTo(page); // after the setup scroll, so only the swap's call is recorded
   await app.quick2('Home', '21').click();
-  await page.clock.runFor(2100);
+  await page.clock.runFor(550); // retimed from 2100 in 1.3: SWAP_BEAT_MS
   await expect(app.half('Home').getByTestId('swap-status')).toHaveText('#21 moved up');
   await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(0);
   // Spec "The list and the swap": reduced motion jumps instead of animating. The end state is 0 either way,
@@ -221,7 +315,7 @@ test('without reduced motion the swap scrolls smoothly (spec: smooth unless redu
   await list.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
   await spyScrollTo(page);
   await app.quick2('Home', '21').click();
-  await page.clock.runFor(2100);
+  await page.clock.runFor(550); // retimed from 2100 in 1.3: SWAP_BEAT_MS
   await expect(app.half('Home').getByTestId('swap-status')).toHaveText('#21 moved up');
   expect(await scrollBehaviors(page)).toEqual(['smooth']);
 });
@@ -243,8 +337,8 @@ test('no opponent roster: Away has no rows and its controls are in view (inv. 6)
 test('the swap guard holds that half\'s row buttons for 500 ms only (inv. 7)', async ({ page }) => {
   const app = await startSeven(page, true);
   await freeze(page);
-  await app.quick2('Home', '44').click(); // a bench player: after the wait the Home order swaps
-  await page.clock.runFor(2100);
+  await app.quick2('Home', '44').click(); // a bench player: after the beat the Home order swaps
+  await page.clock.runFor(550); // retimed from 2100 in 1.3: SWAP_BEAT_MS
   await expect(app.half('Home').getByTestId('swap-status')).toHaveText('#44 moved up');
   await score(page, 2, 0);
   // The swap showed between 0 and 100 ms ago.
@@ -280,7 +374,7 @@ test('row +2 then Undo leaves the game as before (Review Focus 1)', async ({ pag
   expect(afterRow).toMatch(/#4/); // the toast names the player, so the comparison is not of two blanks
 });
 
-test('hand scroll holds the list for 5 s (Review Focus 4)', async ({ page }) => {
+test('after a hand scroll, a bench row\'s +2 swap brings the list to the top (inv. 4; replaced the 1.1 5 s hold)', async ({ page }) => {
   const app = await setup(page, 12);
   await freeze(page);
   const list = listOf(page, 'Home');
@@ -289,10 +383,64 @@ test('hand scroll holds the list for 5 s (Review Focus 4)', async ({ page }) => 
   await page.mouse.wheel(0, 300);
   await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   await app.quick2('Home', '21').click();
-  const held = await list.evaluate((el) => el.scrollTop);
-  await page.clock.runFor(2100); // inside HAND_SCROLL_HOLD_MS (5 s) of the wheel
+  await page.clock.runFor(550);
   await expect(app.half('Home').getByTestId('swap-status')).toHaveText('#21 moved up');
-  expect(await list.evaluate((el) => el.scrollTop)).toBe(held); // the swap neither scrolled it back nor dropped it to the top
+  await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(0); // spec §1.3: even after a hand scroll
+});
+
+test('a wrong bench +2 then Undo: the revert swap leaves the list where the scorer has it (inv. 4)', async ({ page }) => {
+  const app = await setup(page, 12);
+  await freeze(page);
+  const list = listOf(page, 'Home');
+  const before = await order(page, 'Home');
+  await scrollToFoot(page, 'Home');
+  await app.quick2('Home', '21').click(); // the wrong player
+  await page.clock.runFor(550);
+  await expect(app.half('Home').getByTestId('swap-status')).toHaveText('#21 moved up');
+  await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(0); // the play's swap scrolled up
+  await scrollToFoot(page, 'Home'); // back down to the bench, by script so no 1.1 hand-scroll hold could explain the result
+  const held = await list.evaluate((el) => el.scrollTop);
+  expect(held).toBeGreaterThan(0);
+  await spyScrollTo(page);
+  await app.undo();
+  await page.clock.runFor(550);
+  expect(await order(page, 'Home')).toEqual(before); // the Undo's revert swap did land
+  expect(await scrollBehaviors(page)).toEqual([]); // spec §1.3: a swap from Undo never scrolls
+  expect(await list.evaluate((el) => el.scrollTop)).toBe(held); // and the reorder did not drop it to 0
+});
+
+test('Undo of a play that caused no swap leaves scrollTop unchanged (Review Focus 5)', async ({ page }) => {
+  const app = await setup(page, 12);
+  await freeze(page);
+  const list = listOf(page, 'Home');
+  const before = await order(page, 'Home');
+  await app.quick2('Home', '10').click(); // a top-five row: no swap
+  await page.clock.runFor(550);
+  expect(await order(page, 'Home')).toEqual(before);
+  // Scrolled after the tap: clicking a row scrolls it into view, so a scroll set before it would not hold.
+  await list.evaluate((el) => el.scrollTo({ top: 100 }));
+  const held = await list.evaluate((el) => el.scrollTop);
+  expect(held).toBeGreaterThan(0);
+  await spyScrollTo(page);
+  await app.undo();
+  await page.clock.runFor(1000);
+  expect(await order(page, 'Home')).toEqual(before);
+  expect(await scrollBehaviors(page)).toEqual([]);
+  expect(await list.evaluate((el) => el.scrollTop)).toBe(held);
+});
+
+test("a bench player's number-area sheet stays open while their swap lands (Review Focus 2)", async ({ page }) => {
+  const app = await setup(page, 12);
+  await freeze(page);
+  await app.half('Home').getByRole('button', { name: /^#21,/ }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', exact('FT made')).click(); // a free throw keeps the sheet open for the second shot
+  await score(page, 1, 0);
+  await page.clock.runFor(550);
+  await expect(app.half('Home').getByTestId('swap-status')).toHaveText('#21 moved up');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', exact('FT made')).click(); // and it still records
+  await score(page, 2, 0);
 });
 
 test('the first live screen shows the row tip once per device', async ({ page }) => {
@@ -315,14 +463,14 @@ async function foulOut(page: Page, side: Side, number: string) {
   }
 }
 
-test('a foul-out leaves the row order unchanged until the settle wait', async ({ page }) => {
+test('a foul-out leaves the row order unchanged, during and after the beat', async ({ page }) => {
   const app = await setup(page, 12);
   await freeze(page);
   const before = await order(page, 'Home');
   await foulOut(page, 'Home', '12'); // a top-block player, by row Foul
   await expect(app.half('Home').getByRole('button', { name: /^#12, .*, out, more plays$/ })).toBeVisible();
-  expect(await order(page, 'Home')).toEqual(before); // spec "settle wait": a foul-out moves no row
-  await page.clock.runFor(2100);
+  expect(await order(page, 'Home')).toEqual(before); // a foul-out moves no row
+  await page.clock.runFor(600); // retimed from 2100 in 1.3: past SWAP_BEAT_MS
   expect(await order(page, 'Home')).toEqual(before); // and the settled order is the same: the out player holds its place
 });
 
@@ -334,7 +482,7 @@ test("an out row's ring stays readable while a swap flashes it", async ({ page }
   await foulOut(page, 'Away', '32');
   await app.quick2('Home', '21').click();
   await app.quick2('Away', '41').click();
-  await page.clock.runFor(2100); // both halves settle
+  await page.clock.runFor(550); // both halves swap (retimed from 2100 in 1.3: SWAP_BEAT_MS)
   for (const [side, out, up] of [['Home', '12', '21'], ['Away', '32', '41']] as const) {
     await expect(app.half(side).getByTestId('swap-status')).toHaveText(`#${up} moved up`);
     const row = app.row(side, out);

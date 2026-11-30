@@ -750,23 +750,22 @@ test('Our team on the left (Experiments): an away game puts ours left, colors st
   await page.evaluate(() => localStorage.clear());
 });
 
-test('activity swap: a bench scorer trades rows with the longest-idle top player, only after a pause in tapping', async ({ page }) => {
-  // Owner, 2026-11-23: sort by activity, moving rows only after the scorer stops tapping (SETTLE_MS: 2 s from 1.1, spec decision 4).
+test('activity swap: a bench scorer trades rows with the longest-idle top player, half a second after the play', async ({ page }) => {
+  // Owner, 2026-11-23: sort by activity. 1.3 (spec 2026-11-30-1-3-batch-design §1.1): the swap shows
+  // SWAP_BEAT_MS (500 ms) after the play, and a touch does not push it back (was: 2 s after the last touch).
   await page.clock.install({ time: new Date('2026-11-23T18:00:00') });
   await twoTeamGame(page, { ours: 7, theirs: 2 });
+  await page.clock.pauseAt(new Date('2026-11-23T19:00:00')); // from here only runFor moves time
   const before = ['10', '11', '12', '13', '14', '15', '16'];
   expect(await cardOrder(page, 'Home')).toEqual(before);
   await tap(page, ui(page).half('Home').getByRole('button', { name: /^#10,/ }), '+2');
   await tap(page, ui(page).half('Home').getByRole('button', { name: /^#16,/ }), 'FT made', 'FT made');
-  // Still tapping: nothing moves, and a touch 1.5 s in restarts the wait.
-  await page.clock.fastForward(1500);
+  await page.clock.runFor(300);
   expect(await cardOrder(page, 'Home')).toEqual(before);
   await page.mouse.click(195, 12); // the score in the strip: a touch, not a button
-  await page.clock.fastForward(1500);
-  expect(await cardOrder(page, 'Home')).toEqual(before);
-  // The pause: #16 takes #11's slot (#10 played, so #11 is the earliest never-played top row).
-  await page.clock.fastForward(1000);
-  await expect.poll(() => cardOrder(page, 'Home')).toEqual(['10', '16', '12', '13', '14', '15', '11']);
+  // #16 takes #11's slot (#10 played, so #11 is the earliest never-played top row), on time despite the touch.
+  await page.clock.runFor(250);
+  expect(await cardOrder(page, 'Home')).toEqual(['10', '16', '12', '13', '14', '15', '11']);
   await page.evaluate(() => localStorage.clear());
 });
 
@@ -899,7 +898,10 @@ test('the floor: rows are one style, the top five lead, the rest take a fill ste
 });
 
 test('a bench player\'s +2 puts them on the floor in place, and the Sub button stays a gray "Sub" (D3)', async ({ page }) => {
+  // Paused clock (1.3): with the swap 500 ms after the play, real time between the tap and the checks could move the row.
+  await page.clock.install({ time: new Date('2026-11-23T18:00:00') });
   await twoTeamGame(page, { ours: 7, theirs: 7 });
+  await page.clock.pauseAt(new Date('2026-11-23T19:00:00'));
   const app = ui(page);
   for (const [side, first] of [['Home', 10], ['Away', 50]] as const) {
     const order = await cardOrder(page, side);
@@ -911,7 +913,7 @@ test('a bench player\'s +2 puts them on the floor in place, and the Sub button s
     await tap(page, sixth, '+2');
     expect(await app.floorOf(side)).toEqual(nums(first, 6));
     await expect(app.row(side, n)).toHaveAccessibleName(`${side} #${n}, on floor`);
-    // In place: same order, same box (the activity swap waits for a pause, SETTLE_MS).
+    // In place: same order, same box (the activity swap waits SWAP_BEAT_MS after the play; the clock is paused).
     expect(await cardOrder(page, side)).toEqual(order);
     expect(await sixth.boundingBox()).toEqual(box);
     await expect(app.subButton(side)).toHaveText('Sub');

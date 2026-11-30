@@ -67,10 +67,10 @@ in the middle of a game unless you tap it.
    them are a shade grayer (Home) or darker (Away), after a small gap. Each team's first five
    start (the **Sub** button reads **Starters** before that team's first play, to change them). A
    bench player who makes a play goes on the floor on their own, so nothing is lost by skipping a
-   sub, and a foul-out takes the player off. Two seconds after you stop tapping or scrolling,
-   their row moves up into the top five, trading places with the player who has gone longest
-   without a play (a fouled-out one first); the moved rows flash blue and the list scrolls back
-   to the top, so a row never moves under your thumb. For a sub, tap the player's number, then
+   sub, and a foul-out takes the player off. Half a second after the play, their row slides up
+   into the top five, trading places with the player who has gone longest without a play (a
+   fouled-out one first); the moved rows flash blue and the list scrolls back to the top. Undo
+   puts the rows back without scrolling the list. For a sub, tap the player's number, then
    **#22 checks in** on their sheet, then who went out. The **Sub** button (always gray) asks
    **Who went out?** (with a quiet "longest without a play" hint), **Who came in?** or, for a
    line change, **Who's on the floor?**. Subs change no score or count and are in neither CSV.

@@ -328,8 +328,14 @@ export function playToast(before: Game, side: Side, p: Player | null, type: Play
   return text;
 }
 
-/** How long the scorer must stop tapping before an activity swap shows on Live (owner, 2026-11-23; 2 s from 1.1, owner decision 4). */
-export const SETTLE_MS = 2000;
+/**
+ * How long after the play that changes a half's top five its new order shows on Live (1.3, spec §1.1):
+ * the tap's flash lands first, then the rows move while the scorer is still looking. The deadline runs
+ * from the first pending change; later taps, scrolls and plays do not push it back.
+ */
+export const SWAP_BEAT_MS = 500;
+/** How long the moved rows slide from their old place to the new one (1.3, spec §1.2). None with reduced motion. */
+export const SLIDE_MS = 250;
 
 /**
  * The card order Live shows: the order last shown, kept while the scorer is tapping. Ids no longer on
@@ -347,8 +353,6 @@ export function shownLayout(shown: string[], target: string[]): string[] {
 export const DOUBLE_TAP_MS = 400;
 /** After an activity swap shows, taps are ignored this long so a card sliding under a finger is not hit. */
 export const SWAP_GUARD_MS = 500;
-/** After the scorer scrolls the hand by hand, the app does not scroll it back for this long. */
-export const HAND_SCROLL_HOLD_MS = 5000;
 /** How long a row flashes after a tap, and after a swap. */
 export const FLASH_TAP_MS = 400;
 export const FLASH_SWAP_MS = 1000;
@@ -373,10 +377,6 @@ export function quickAction(line: { fouls: number; techs: number } | undefined):
 
 export function swapGuarded(swapShownAt: number | null, now: number): boolean {
   return swapShownAt !== null && now - swapShownAt < SWAP_GUARD_MS;
-}
-
-export function scrollBackAllowed(lastHandScrollAt: number | null, now: number): boolean {
-  return !(lastHandScrollAt !== null && now - lastHandScrollAt < HAND_SCROLL_HOLD_MS);
 }
 
 /** Ids in the top `top` of `after` that were not in the top `top` of `before`. */

@@ -38,10 +38,12 @@ describe('how-to content', () => {
     expect(t).toMatch(/Tap the number.*\+3, free throws, a tech, fixes and subs/);
     expect(t).toMatch(/list scrolls/);
   });
-  it('says the 2 s move-up, the flash, the scroll back and the half-second guard', () => {
+  it('says the half-second move-up with its slide, the flash, the scroll back, Undo not scrolling and the half-second guard', () => {
     const t = text('Subs');
-    expect(t).toMatch(/Two seconds after you stop tapping or scrolling.*moves up into the top five/);
+    // 1.3 spec §1.1-1.3 (docs/superpowers/specs/2026-11-30-1-3-batch-design.md): 500 ms after the play, a slide, no scroll on Undo.
+    expect(t).toMatch(/Half a second after the play, their row slides up into the top five/);
     expect(t).toMatch(/flash blue and the list scrolls back to the top/);
+    expect(t).toMatch(/Undo .*never scrolls the list/);
     expect(t).toMatch(/half a second.*\+2 and Foul on that half ignore taps/);
   });
   it('gives the first-use tip verbatim', () =>

@@ -10,7 +10,7 @@ import {
 } from './live-logic';
 import type { Lineup } from '../core/lineup';
 import {
-  halfName, outReason, shownLayout, SETTLE_MS, ROW_TIP, quickKey, isDoubleTap, quickAction, swapGuarded, scrollBackAllowed, movedUp,
+  halfName, outReason, shownLayout, SWAP_BEAT_MS, SLIDE_MS, ROW_TIP, quickKey, isDoubleTap, quickAction, swapGuarded, movedUp,
   quickLabel, numberAreaLabel, rowGroupLabel, movedUpText,
 } from './live-logic';
 
@@ -306,9 +306,10 @@ describe('shownLayout (activity swap, owner 2026-11-23)', () => {
 });
 
 // 1.1 one-tap rows. Sources: spec docs/superpowers/specs/2026-11-24-one-tap-rows-design.md, invariants named per test.
-describe('SETTLE_MS', () => {
-  it('is 2 s (spec: owner decision 4; was 8000, changed in 1.1)', () => {
-    expect(SETTLE_MS).toBe(2000);
+describe('SWAP_BEAT_MS and SLIDE_MS', () => {
+  it('the swap shows 500 ms after the play and slides for 250 ms (spec 2026-11-30-1-3-batch-design §1.1, §1.2; replaced SETTLE_MS 2000 in 1.3)', () => {
+    expect(SWAP_BEAT_MS).toBe(500);
+    expect(SLIDE_MS).toBe(250);
   });
 });
 
@@ -344,14 +345,6 @@ describe('swapGuarded', () => {
     expect(swapGuarded(1000, 1499)).toBe(true);
     expect(swapGuarded(1000, 1500)).toBe(false);
     expect(swapGuarded(null, 0)).toBe(false);
-  });
-});
-
-describe('scrollBackAllowed', () => {
-  it('holds for 5 s after a hand scroll (spec "The list and the swap"; HAND_SCROLL_HOLD_MS)', () => {
-    expect(scrollBackAllowed(1000, 5999)).toBe(false);
-    expect(scrollBackAllowed(1000, 6000)).toBe(true);
-    expect(scrollBackAllowed(null, 0)).toBe(true);
   });
 });
 

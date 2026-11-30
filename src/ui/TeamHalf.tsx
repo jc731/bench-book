@@ -4,8 +4,8 @@ import type { Lineup } from '../core/lineup';
 import { isOvertime } from '../core/periods';
 import type { Player, TimeoutKind } from '../core/types';
 import {
-  BENCH_CARD_TEXT, FLASH_SWAP_MS, FLASH_TAP_MS, SETTLE_MS, countText, techText, movedUp, movedUpText, numberAreaLabel, quickLabel, rowGroupLabel,
-  scrollBackAllowed, shownLayout, subButtonText, swapGuarded, teamFoulsWarn, timeoutButtonText, timeoutsLeft, type QuickPlay, type TeamTag,
+  BENCH_CARD_TEXT, FLASH_SWAP_MS, FLASH_TAP_MS, SLIDE_MS, SWAP_BEAT_MS, countText, techText, movedUp, movedUpText, numberAreaLabel, quickLabel,
+  rowGroupLabel, shownLayout, subButtonText, swapGuarded, teamFoulsWarn, timeoutButtonText, timeoutsLeft, type QuickPlay, type TeamTag,
 } from './live-logic';
 
 interface Props {
@@ -22,6 +22,12 @@ interface Props {
   lineup: Lineup;
   /** Changes when the order must show at once (a sub recorded or undone, another game), not after a pause. */
   settleKey: string;
+  /**
+   * True when the game's latest change was a play entered on this half (a row's +2 or Foul, its play
+   * sheet, its + Play): a swap then scrolls the list to the top. False after Undo or Redo, which never
+   * scroll it (spec §1.3).
+   */
+  scrollOnSwap: boolean;
   period: number;
   /** The number area: the player's popup (every play, fixes, subs). */
   onPick: (p: Player) => void;
@@ -114,11 +120,12 @@ const TONE = {
  * one-tap buttons, +2 and Foul. Under the list, in the same place whatever the roster size: + Play,
  * Sub and Tech on one row, then the team's timeout buttons.
  *
- * An activity swap waits for a pause (SETTLE_MS); when it shows, the moved rows flash, the half
- * scrolls its list back to the top (unless the scorer scrolled it by hand just now), a hidden status
+ * An activity swap shows SWAP_BEAT_MS after the play that caused it (1.3); the moved rows slide to
+ * their new places (SLIDE_MS, none with reduced motion) and flash, the list scrolls back to the top
+ * when the play was entered on this half (`scrollOnSwap`; never after Undo or Redo), a hidden status
  * line names who moved up, and the half's +2 and Foul ignore taps for SWAP_GUARD_MS.
  */
-export function TeamHalf({ side, name, tone, isUs, roster, team, lineup, settleKey, period, onPick, onQuick, onTeamPlay, onBench, onSub, onTimeout }: Props) {
+export function TeamHalf({ side, name, tone, isUs, roster, team, lineup, settleKey, scrollOnSwap, period, onPick, onQuick, onTeamPlay, onBench, onSub, onTimeout }: Props) {
   const t = TONE[tone];
   const fouls = team.teamFoulsForBonus(period);
   const kinds: TimeoutKind[] = isOvertime(period) ? ['full', 'thirty', 'ot'] : ['full', 'thirty'];
@@ -127,38 +134,68 @@ export function TeamHalf({ side, name, tone, isUs, roster, team, lineup, settleK
 
   const listRef = useRef<HTMLDivElement>(null);
   const swapShownAt = useRef<number | null>(null);
-  const lastHandScrollAt = useRef<number | null>(null);
   const holdTop = useRef<number | null>(null);
   const [swapText, setSwapText] = useState('');
   // Counts swaps that should scroll the list back to the top; the effect below does it after the render.
   const [scrollBack, setScrollBack] = useState(0);
   const [flash, flashFor] = useFlash();
-  // Read inside the settle callback, which runs between renders.
-  const now = useRef({ roster, top: lineup.layoutFloor });
-  now.current = { roster, top: lineup.layoutFloor };
+  // Where each row was drawn just before a swap, for the slide (FLIP); null when the order changed without one.
+  const slideFrom = useRef<Map<string, number> | null>(null);
+  const slideFrame = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(slideFrame.current), []);
+  // Read inside the swap callback, which runs between renders.
+  const now = useRef({ roster, top: lineup.layoutFloor, scrollOnSwap });
+  now.current = { roster, top: lineup.layoutFloor, scrollOnSwap };
 
-  // Display order is the lineup's layout, but an activity swap waits for a pause in tapping and
-  // scrolling, so a row never moves under the scorer's thumb (a free-throw pair, a foul then the
-  // shooter). A sub shows at once, and starts none of what follows.
+  // Display order is the lineup's layout, but an activity swap shows SWAP_BEAT_MS after the play, so the
+  // tap's own flash lands first and two plays inside the beat make one swap. A sub shows at once, and
+  // starts none of what follows.
   const layout = useSettledLayout(lineup.layout, settleKey, (before, after) => {
     const at = Date.now();
-    const { roster: r, top } = now.current;
+    const { roster: r, top, scrollOnSwap: scroll } = now.current;
     swapShownAt.current = at;
+    // The rows' drawn places, a running slide included (the rect carries the transform), before the new order renders.
+    const from = new Map<string, number>();
+    listRef.current?.querySelectorAll<HTMLElement>('[data-row-id]').forEach((el) => from.set(el.dataset.rowId!, el.getBoundingClientRect().top));
+    slideFrom.current = from;
     const up = movedUp(before, after, top);
     const down = movedUp(after, before, top);
     flashFor([...up, ...down], FLASH_SWAP_MS);
     const numbers = up.map((id) => r.find((p) => p.id === id)?.number).filter((n): n is string => n !== undefined);
     setSwapText(numbers.length > 0 ? movedUpText(numbers) : '');
     // Kept either way: the reorder drops the list to 0, so the old position is put back before paint and
-    // the scroll back (if allowed) then travels from there.
+    // the scroll back (a play on this half only) then travels from there.
     holdTop.current = listRef.current?.scrollTop ?? null;
-    if (scrollBackAllowed(lastHandScrollAt.current, at)) setScrollBack((n) => n + 1);
+    if (scroll) setScrollBack((n) => n + 1);
   });
   // Reordering the rows drops a scrolled list to the top (Chromium, measured 2026-11-24: scrollTop 412
   // to 0 on a swap), so the list is put back before the new order paints.
   useLayoutEffect(() => {
     if (holdTop.current !== null && listRef.current) listRef.current.scrollTop = holdTop.current;
     holdTop.current = null;
+    // The slide (spec §1.2), after the scroll is put back so old and new places are measured alike: each
+    // row that moved starts drawn where it was and eases to its place. A swap mid-slide starts from where
+    // the rows are drawn now. Reduced motion: no transform at all.
+    const from = slideFrom.current;
+    slideFrom.current = null;
+    const list = listRef.current;
+    if (!from || !list) return;
+    cancelAnimationFrame(slideFrame.current);
+    const rows = [...list.querySelectorAll<HTMLElement>('[data-row-id]')];
+    rows.forEach((el) => (el.style.transform = ''));
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const moves = rows
+      .map((el) => ({ el, dy: (from.get(el.dataset.rowId!) ?? NaN) - el.getBoundingClientRect().top }))
+      .filter((m) => Number.isFinite(m.dy) && Math.abs(m.dy) >= 0.5);
+    if (moves.length === 0) return;
+    const start = performance.now();
+    const step = () => {
+      const p = Math.min(1, (performance.now() - start) / SLIDE_MS);
+      const k = 1 - (1 - p) ** 3; // ease-out
+      for (const { el, dy } of moves) el.style.transform = p >= 1 ? '' : `translateY(${(dy * (1 - k)).toFixed(2)}px)`;
+      if (p < 1) slideFrame.current = requestAnimationFrame(step);
+    };
+    step();
   }, [layout.join(',')]);
   // Back to the top once the new order is drawn: a smooth scroll started before the rows move is cut
   // short when they do (seen in the 2026-11-24 screenshots).
@@ -168,7 +205,6 @@ export function TeamHalf({ side, name, tone, isUs, roster, team, lineup, settleK
     listRef.current?.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
   }, [scrollBack]);
   const ordered = layout.filter((id) => index.has(id)).map((id) => index.get(id)!);
-  const handScroll = () => (lastHandScrollAt.current = Date.now());
 
   const rowFor = (i: number, pos: number) => {
     const p = roster[i];
@@ -206,6 +242,7 @@ export function TeamHalf({ side, name, tone, isUs, roster, team, lineup, settleK
     return (
       <div
         key={p.id}
+        data-row-id={p.id}
         role="group"
         aria-label={rowGroupLabel(side, p.number, onFloor)}
         data-flash={flashing ? '1' : undefined}
@@ -265,7 +302,7 @@ export function TeamHalf({ side, name, tone, isUs, roster, team, lineup, settleK
       <div role="status" class="sr-only" data-testid="swap-status">{swapText}</div>
       <div class="flex min-h-0 flex-1 flex-col gap-1.5 px-1 pb-1.5">
         <div class="relative min-h-0 flex-1">
-          <div ref={listRef} class="h-full overflow-y-auto pb-4 [overflow-anchor:none]" data-testid="row-list" onTouchMove={handScroll} onWheel={handScroll}>
+          <div ref={listRef} class="h-full overflow-y-auto pb-4 [overflow-anchor:none]" data-testid="row-list">
             <div class="flex flex-col gap-2">{ordered.map((i, pos) => rowFor(i, pos))}</div>
           </div>
           {/* A 16 px fade at the foot of the list: it scrolls. No "N more" counter. */}
@@ -349,10 +386,11 @@ function useFlash(): [Set<string>, (ids: string[], ms: number) => void] {
 }
 
 /**
- * The layout to draw: `target` once nobody has touched or scrolled the screen for SETTLE_MS, else the
- * last one drawn. A change of `key` shows `target` at once. Any pointerdown or scroll anywhere restarts
- * the wait. `onSwap(before, after)` runs when the wait ends and the drawn order changes (an activity
- * swap, or an Undo's revert of one), never for a change of `key`.
+ * The layout to draw. When `target` first differs from the order drawn, one timer starts for
+ * SWAP_BEAT_MS; further changes of `target` do not restart it, and taps and scrolls do not touch it
+ * (spec §1.1). When it fires the newest `target` is drawn. A change of `key` shows `target` at once.
+ * `onSwap(before, after)` runs when the timer fires and the drawn order changes (an activity swap, or
+ * an Undo's revert of one), never for a change of `key`.
  */
 function useSettledLayout(target: string[], key: string, onSwap: (before: string[], after: string[]) => void): string[] {
   const [shown, setShown] = useState(target);
@@ -365,39 +403,22 @@ function useSettledLayout(target: string[], key: string, onSwap: (before: string
   const drawn = immediate ? target : shownLayout(shown, target);
   const drawnRef = useRef(drawn);
   drawnRef.current = drawn;
-  const targetSig = target.join(',');
-  useEffect(() => {
+  const pending = !immediate && shown.join(',') !== target.join(',');
+  // A layout effect, so the beat starts at the render of the play itself, not a frame later.
+  useLayoutEffect(() => {
     if (immediate) {
       setShown(target);
       setShownKey(key);
       return;
     }
-    if (shown.join(',') === targetSig) return;
-    let timer = 0;
-    let done = false;
-    const stop = () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('pointerdown', arm, true);
-      document.removeEventListener('scroll', arm, true);
-    };
-    const settle = () => {
-      // Done before anything scrolls: the swap's own scroll back to the top must not re-arm the wait.
-      done = true;
-      stop();
+    if (!pending) return;
+    const timer = window.setTimeout(() => {
       const before = drawnRef.current;
       const after = latest.current;
       setShown(after);
       if (before.join(',') !== after.join(',')) swap.current(before, after);
-    };
-    function arm() {
-      if (done) return;
-      window.clearTimeout(timer);
-      timer = window.setTimeout(settle, SETTLE_MS);
-    }
-    arm();
-    document.addEventListener('pointerdown', arm, true);
-    document.addEventListener('scroll', arm, true);
-    return stop;
-  }, [targetSig, key, shown.join(',')]);
+    }, SWAP_BEAT_MS);
+    return () => window.clearTimeout(timer);
+  }, [pending, immediate, key]);
   return drawn;
 }
