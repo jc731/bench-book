@@ -5,6 +5,8 @@ All notable changes to Bench Book are listed here, in the
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-11-30
+
 - Final has a **Leave names out** checkbox above the downloads: the Book, Plays and Usage CSVs then carry no names (players, staff, teams, quarter-check notes) and every filename is the date only.
 - The bench Tech button reads `Tech`, then `1 tech` or `2 techs` in amber, instead of `Tech 2` beside the timeouts left.
 - The End Q4 / End OT sheet shows the app's score, and the white main button is Start overtime when it is tied and End game when it is not (neither in a one-team game).
