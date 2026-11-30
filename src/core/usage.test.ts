@@ -91,6 +91,14 @@ describe('fixes (D8)', () => {
   });
 });
 
+describe('loadUsage, old record (spec §2, inv. 7)', () => {
+  test('a record saved without quickPlays reads quickPlays as 0', () => {
+    const s = mem();
+    s.setItem(real.usagePrefix + 'g1', JSON.stringify({ taps: 5, plays: 2 }));
+    expect(loadUsage(s, real, 'g1')).toEqual({ ...ZERO_USAGE, taps: 5, plays: 2, quickPlays: 0 });
+  });
+});
+
 describe('usageCsv (D9, I11)', () => {
   const info: GameInfo = {
     team: 'Zephyr Owls', opponent: "Quillon Rams", date: '2026-11-14', homeAway: 'home',
@@ -103,19 +111,28 @@ describe('usageCsv (D9, I11)', () => {
   const lines = () => usageCsv(g, u, '0.10.0').replace(/^﻿/, '').split('\r\n');
 
   test('header is exact (D9)', () => {
-    expect(lines()[0]).toBe('game_date,app_version,taps,plays,undos,redos,edits,deletes,late_adds,subs,team_edits,fixes,taps_per_play');
+    expect(lines()[0]).toBe('game_date,app_version,taps,plays,undos,redos,edits,deletes,late_adds,subs,team_edits,fixes,taps_per_play,quick_plays');
   });
   test('one data row; fixes = 1+3+4+5 = 13 (D8); taps_per_play = 10/4 = 2.50', () => {
     expect(lines()).toHaveLength(2);
-    expect(lines()[1]).toBe('2026-11-14,0.10.0,10,4,1,2,3,4,5,6,7,13,2.50');
+    expect(lines()[1]).toBe('2026-11-14,0.10.0,10,4,1,2,3,4,5,6,7,13,2.50,0');
   });
   test('taps_per_play empty when plays is 0', () => {
     const l = usageCsv(g, { ...u, plays: 0 }, '0.10.0').split('\r\n')[1];
-    expect(l.endsWith(',')).toBe(true);
+    expect(l.split(',')[12]).toBe(''); // taps_per_play blank, quick_plays follows (spec inv. 7)
   });
   test('no team, opponent, staff or player name appears (I11)', () => {
     const t = usageCsv(g, u, '0.10.0');
     for (const n of ['Zephyr', 'Quillon', 'Wren', 'Pike', 'Moss', 'Ondine', 'Farrow', 'Tamsin', 'Veck']) expect(t).not.toContain(n);
+  });
+  test('first 13 columns unchanged; quick_plays follows taps_per_play (spec inv. 7)', () => {
+    const h = lines()[0].split(',');
+    expect(h.slice(0, 13)).toEqual(['game_date', 'app_version', 'taps', 'plays', 'undos', 'redos', 'edits', 'deletes', 'late_adds', 'subs', 'team_edits', 'fixes', 'taps_per_play']);
+    expect(h[13]).toBe('quick_plays');
+    expect(usageCsv(g, { ...u, quickPlays: 3 }, '0.10.0').split('\r\n')[1].split(',')[13]).toBe('3');
+  });
+  test('names-out filename has the date only (spec §5)', () => {
+    expect(usageFilename(g, { namesOut: true })).toBe('bench-book_2026-11-14_usage.csv');
   });
   test('filename uses the exportFilename slug', () => {
     expect(usageFilename(g)).toBe('bench-book_2026-11-14_quillon-rams_usage.csv');

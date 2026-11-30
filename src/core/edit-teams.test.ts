@@ -202,7 +202,7 @@ describe('applyTeams', () => {
       });
     const after = applyTeams(g, edited(g), later);
     expect(cols(playsCsv(after))).toEqual(cols(playsCsv(g)));
-    expect(playsCsv(after)).toContain(',40,Ada Quill-Ross,FG2,');
+    expect(playsCsv(after)).toContain(',#40,Ada Quill-Ross,FG2,');
   });
 });
 

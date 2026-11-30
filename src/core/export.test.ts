@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { bookCsv } from './export-book';
 import { exportFilename, playsCsv } from './export-plays';
+import { usageCsv, usageFilename, ZERO_USAGE } from './usage';
 import { appendEvent, editEvent, insertEventBefore, newGame, orderedEvents } from './events';
 import { derive, hasOppRecord, oppPlaysRecorded, oppPointsRecorded } from './derive';
 import { saveReconcile } from './reconcile';
@@ -181,11 +182,11 @@ describe('playsCsv', () => {
     g = editEvent(g, orderedEvents(g)[1].id, { type: 'FG2', playerId: 'p4' }, now);
     const rows = parse(playsCsv(g));
     expect(rows[0]).toEqual(['seq', 'period', 'team', 'number', 'player', 'event', 'points',
-      'us_score', 'opp_score', 'entered_at', 'edited', 'detail', 'side']);
+      'us_score', 'opp_score', 'entered_at', 'edited', 'detail', 'side', 'game_date', 'opponent']);
     expect(rows.length).toBe(1 + orderedEvents(g).length);
     expect(rows.slice(1).map((r) => r[0])).toEqual(['1', '2', '3', '4', '5']);
     expect(rows.slice(1, 4).map((r) => r[7])).toEqual(['2', '4', '5']);
-    expect(rows[1].slice(1, 7)).toEqual(['Q1', 'us', '4', 'Player Four', 'FG2', '2']);
+    expect(rows[1].slice(1, 7)).toEqual(['Q1', 'us', '#4', 'Player Four', 'FG2', '2']);
     expect(rows[4].slice(5, 8)).toEqual(['FTX', '0', '5']);
     expect(rows[5].slice(2, 9)).toEqual(['opp', '', '', 'OPP_PTS', '3', '5', '3']);
     expect(rows.map((r) => r[10]).slice(1)).toEqual(['no', 'yes', 'no', 'no', 'no']);
@@ -240,7 +241,7 @@ describe('playsCsv', () => {
     const csv = playsCsv(g);
     expect(csv.startsWith('\uFEFFseq,')).toBe(true);
     const r = parse(csv)[1];
-    expect(r[3]).toBe('00');
+    expect(r[3]).toBe('#00'); // spec §6, inv. 9: numbers are written with #
     expect(r[6]).toBe('');
   });
 });
@@ -327,12 +328,12 @@ describe('both teams in the exports', () => {
       { type: 'OPP_PTS', oppPoints: 3 });
     const rows = parse(playsCsv(g));
     const h = rows[0];
-    expect(h[h.length - 1]).toBe('side');
+    expect(h[12]).toBe('side'); // spec §6: game_date, opponent follow it
     const col = (r: string[], n: string) => r[h.indexOf(n)];
     expect(col(rows[1], 'side')).toBe('home');
     expect(col(rows[1], 'team')).toBe('us');
     expect(col(rows[2], 'team')).toBe('opp');
-    expect(col(rows[2], 'number')).toBe('14');
+    expect(col(rows[2], 'number')).toBe('#14');
     expect(col(rows[2], 'player')).toBe('Rival Fourteen');
     expect(col(rows[2], 'event')).toBe('FG2');
     expect(col(rows[2], 'side')).toBe('away');
@@ -441,5 +442,102 @@ describe('opp-record predicates', () => {
     for (const type of ['FG2', 'FG3', 'FTM', 'FTX'] as const) {
       expect(oppPointsRecorded(add(game(), 1, { type, side: 'them' }))).toBe(true);
     }
+  });
+});
+
+const PLAYS_13 = ['seq', 'period', 'team', 'number', 'player', 'event', 'points', 'us_score', 'opp_score',
+  'entered_at', 'edited', 'detail', 'side'];
+
+describe('Plays CSV columns (spec §6, inv. 7, inv. 9)', () => {
+  test('first 13 header names unchanged; last two are game_date, opponent', () => {
+    const h = parse(playsCsv(sample()))[0];
+    expect(h.slice(0, 13)).toEqual(PLAYS_13);
+    expect(h.slice(13)).toEqual(['game_date', 'opponent']);
+  });
+  test('numbers 0, 00, 05 are written #0, #00, #05; no player is blank (inv. 9)', () => {
+    const g = add(newGame(info, [
+      { id: 'a', number: '0', name: 'Player Zero', pos: 'G' },
+      { id: 'b', number: '00', name: 'Player Double', pos: 'F' },
+      { id: 'c', number: '05', name: 'Player Five', pos: 'C' },
+    ], now), 1, { type: 'FG2', playerId: 'a' }, { type: 'FG2', playerId: 'b' }, { type: 'FG2', playerId: 'c' },
+    { type: 'OPP_PTS', oppPoints: 2 });
+    const rows = parse(playsCsv(g)).slice(1);
+    expect(rows.map((r) => r[3])).toEqual(['#0', '#00', '#05', '']);
+    expect(rows[0].slice(13)).toEqual(['2026-11-14', "St. Mary's"]);
+  });
+});
+
+describe('names-out export (spec §5, inv. 8)', () => {
+  const ninfo: GameInfo = {
+    team: 'Zephyr Owls', opponent: 'Quillon Rams', date: '2026-11-14', homeAway: 'home',
+    coach: 'Coach Wren', scorer: 'Scorer Pike', timer: 'Timer Moss',
+  };
+  const mine: Player[] = [
+    { id: 'p1', number: '7', name: 'Ondine Farrow', pos: 'G' },
+    { id: 'p2', number: '00', name: 'Brisa Tolland', pos: 'F' },
+  ];
+  const theirs: Player[] = [{ id: 'o1', number: '9', name: 'Tamsin Veck', pos: 'F' }];
+  const FORBID = ['Zephyr', 'Owls', 'Quillon', 'Rams', 'Wren', 'Pike', 'Moss', 'Ondine', 'Farrow',
+    'Brisa', 'Tolland', 'Tamsin', 'Veck', 'quillon'];
+  function fixture(): Game {
+    let g = newGame(ninfo, mine, now, theirs);
+    g = add(g, 1, { type: 'FG2', playerId: 'p1' }, { type: 'FG3', playerId: 'p2' },
+      { type: 'FG2', playerId: 'o1', side: 'them' } as EventDraft, { type: 'OPP_PTS', oppPoints: 2 });
+    return saveReconcile(g, 1, 5, 4, 'Brisa Tolland missed a foul, Ondine confirmed', now);
+  }
+  const out = { namesOut: true };
+
+  test('no CSV cell or filename carries any invented name', () => {
+    const g = fixture();
+    const files = [
+      bookCsv(g, out), playsCsv(g, out), usageCsv(g, ZERO_USAGE, '1.3.0', out),
+      exportFilename(g, 'book', out), exportFilename(g, 'plays', out), usageFilename(g, out),
+    ];
+    for (const f of files) for (const n of FORBID) expect(f).not.toContain(n);
+    expect(exportFilename(g, 'book', out)).toBe('bench-book_2026-11-14_book.csv');
+    expect(exportFilename(g, 'plays', out)).toBe('bench-book_2026-11-14_plays.csv');
+  });
+
+  test('the fixture really contains those names in the normal export (the check can fail)', () => {
+    const g = fixture();
+    const normal = bookCsv(g) + playsCsv(g);
+    for (const n of ['Zephyr', 'Quillon', 'Wren', 'Pike', 'Moss', 'Ondine', 'Brisa', 'Tamsin']) expect(normal).toContain(n);
+  });
+
+  test('team names read Home and Away by side', () => {
+    const g = fixture();
+    const rows = parse(bookCsv(g, out));
+    expect(rows[1].slice(0, 2)).toEqual(['Home', 'Away']);
+    const away = { ...g, info: { ...g.info, homeAway: 'away' as const } };
+    expect(parse(bookCsv(away, out))[1].slice(0, 2)).toEqual(['Away', 'Home']);
+  });
+
+  test('every cell the option does not blank or replace equals the normal export (inv. 8)', () => {
+    const g = fixture();
+    const sameExceptNames = (a: string[][], b: string[][]) => {
+      expect(b.length).toBe(a.length);
+      let changed = 0;
+      a.forEach((row, r) => {
+        expect(b[r].length).toBe(row.length);
+        row.forEach((c, k) => {
+          if (c === b[r][k]) return;
+          changed++;
+          // Only a cell that held a name (or a quarter note) may differ.
+          expect(FORBID.some((n) => c.includes(n))).toBe(true);
+        });
+      });
+      expect(changed).toBeGreaterThan(0);
+    };
+    sameExceptNames(parse(bookCsv(g)), parse(bookCsv(g, out)));
+    sameExceptNames(parse(playsCsv(g)), parse(playsCsv(g, out)));
+    const u = { ...ZERO_USAGE, taps: 3, plays: 2, quickPlays: 1 };
+    expect(usageCsv(g, u, '1.3.0', out)).toBe(usageCsv(g, u, '1.3.0'));
+  });
+
+  test('a game with no opponent roster and blank staff does not throw', () => {
+    const bare = newGame({ ...ninfo, coach: '', scorer: '', timer: '' }, mine, now);
+    const g = add(bare, 1, { type: 'FG2', playerId: 'p1' });
+    expect(() => { bookCsv(g, out); playsCsv(g, out); usageCsv(g, ZERO_USAGE, '1.3.0', out); }).not.toThrow();
+    expect(parse(playsCsv(g, out))[1][14]).toBe('');
   });
 });
