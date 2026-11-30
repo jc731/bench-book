@@ -5,6 +5,8 @@ All notable changes to Bench Book are listed here, in the
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-11-30
+
 - A quarter saved with a note shows green on the check tabs, as it does in the Book; the open tab is outlined in blue, the selection color. The +2 button is named "+2" for voice control, and a tap dropped as a repeat no longer flashes the row.
 
 ## [1.2.0] - 2026-11-25
