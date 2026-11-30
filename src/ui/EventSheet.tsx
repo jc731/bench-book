@@ -1,11 +1,13 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useLayoutEffect, useState } from 'preact/hooks';
 import type { Player } from '../core/types';
 import { ASK_AGAIN, NO_NUMBER, OUT_ANYWAY, OUT_WARNING, STOP_ASKING, WHOSE_NUMBER, playButtonText, type PlayType, type Toast } from './live-logic';
 
 /** Bottom sheet over a dimmed backdrop; tapping the backdrop or pressing Escape closes it. */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ComponentChildren }) {
-  useEffect(() => {
+  // A layout effect, so Escape is heard from the moment the sheet is drawn: a plain effect runs after
+  // paint, and a key pressed as soon as the dialog showed could arrive first (e2e/sheet-escape.spec.ts).
+  useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

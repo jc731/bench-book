@@ -5,6 +5,8 @@ All notable changes to Bench Book are listed here, in the
 
 ## [Unreleased]
 
+- Escape closes a sheet even when pressed the moment it opens.
+
 - A team's list that scrolls now ends in a `⌄ N more` band, N being the rows below it, instead of a faint fade. Tap it to scroll down to the first row it covers; it goes away at the end of the list. The band covers only its own 24 px, so a row partly under it stays tappable on the part that shows.
 - Setup says under each roster that the first five start and how to change them (Starters, before the first play).
 - After Stop asking this game, that team's + Play sheet has an Ask whose number again button. It turns the question back on for that team only, can be undone, and records no play.
