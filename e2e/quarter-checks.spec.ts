@@ -40,7 +40,9 @@ test('More: Quarter checks is absent before End Q1, present after, and opens Q1 
   await onePlayerGame(page);
   await more(page);
   await expect(page.getByRole('button', { name: 'Quarter checks', exact: true })).toHaveCount(0);
-  await page.keyboard.press('Escape');
+  // Tap the backdrop, not Escape: the sheet binds Escape in an effect after paint, and under the full
+  // suite's load a key pressed this soon could land before it (release gate, 2026-11-30, 1 of 112).
+  await page.mouse.click(10, 10);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await ui(page).endPeriod('Q1');
   await more(page);
