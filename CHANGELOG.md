@@ -5,6 +5,8 @@ All notable changes to Bench Book are listed here, in the
 
 ## [Unreleased]
 
+- The sub sheet's count turns the same green as every other "done" mark when five are on the floor.
+
 ## [1.3.0] - 2026-11-30
 
 - Final has a **Leave names out** checkbox above the downloads: the Book, Plays and Usage CSVs then carry no names (players, staff, teams, quarter-check notes) and every filename is the date only.
