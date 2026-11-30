@@ -399,6 +399,7 @@ describe('endMain', () => {
   it('is overtime when tied, end when not, null with no opponent scored', () => {
     expect(endMain(42, 42, true)).toBe('overtime');
     expect(endMain(44, 42, true)).toBe('end');
+    expect(endMain(40, 42, true)).toBe('end'); // behind is not tied
     expect(endMain(0, 0, false)).toBeNull();
   });
 });

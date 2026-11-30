@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { derive } from '../core/derive';
+import { derive, hasOppRecord } from '../core/derive';
 import { addPlayer, appendEvent, homeSide, recordSub, rosterOf, sideName } from '../core/events';
 import { periodLabel } from '../core/periods';
 import { lineup } from '../core/lineup';
@@ -100,6 +100,9 @@ export function Live({ store }: { store: GameStore }) {
   const d = derive(game);
   const period = game.currentPeriod;
   const banner = reconcileBanner(openIssues(game));
+  // A one-team game has no scored opponent: no main button on the Q4/OT sheet (spec §4).
+  const endMainPick = endMain(d.usTotal, oppTotal(game), hasOppRecord(game));
+  const endCh = endChoices(period);
 
   const add = (draft: EventDraft, label: string) => {
     update((g, now) => appendEvent(g, draft, now), label);
@@ -393,38 +396,30 @@ export function Live({ store }: { store: GameStore }) {
       )}
       {sheet === 'endPeriod' && (
         <Sheet title={`End ${periodLabel(period)}`} onClose={() => !endGuarded() && setSheet(null)}>
-          {(() => {
-            // A one-team game has no scored opponent: no main button (spec §4).
-            const hasOpp = game.oppRoster.length > 0 || game.events.some((e) => e.side === 'them');
-            const main = endMain(d.usTotal, oppTotal(game), hasOpp);
-            const choices = endChoices(period);
-            return (
-              <>
-                <p class="mb-3 text-center text-lg font-semibold" data-testid="end-app-score">
-                  App score: Home {total(home)}, Away {total(home === 'us' ? 'them' : 'us')}
-                </p>
-                <div class="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    class={`${main === 'overtime' ? optMain : `${opt} border-2 border-sky-400`} disabled:opacity-40`}
-                    disabled={endCooling}
-                    onClick={startOt}
-                  >
-                    {choices.overtime}
-                  </button>
-                  <button
-                    type="button"
-                    class={`${main === 'end' ? optMain : `${opt} border-2 border-red-500`} leading-tight disabled:opacity-40`}
-                    disabled={endCooling}
-                    onClick={doEndGame}
-                  >
-                    <span class="block">{choices.endGameMain}</span>{' '}
-                    <span class="block text-sm font-semibold">{choices.endGameNote}</span>
-                  </button>
-                </div>
-              </>
-            );
-          })()}
+          <>
+            <p class="mb-3 text-center text-lg font-semibold" data-testid="end-app-score">
+              App score: Home {total(home)}, Away {total(home === 'us' ? 'them' : 'us')}
+            </p>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                class={`${endMainPick === 'overtime' ? optMain : `${opt} border-2 border-sky-400`} disabled:opacity-40`}
+                disabled={endCooling}
+                onClick={startOt}
+              >
+                {endCh.overtime}
+              </button>
+              <button
+                type="button"
+                class={`${endMainPick === 'end' ? optMain : `${opt} border-2 border-red-500`} leading-tight disabled:opacity-40`}
+                disabled={endCooling}
+                onClick={doEndGame}
+              >
+                <span class="block">{endCh.endGameMain}</span>{' '}
+                <span class="block text-sm font-semibold">{endCh.endGameNote}</span>
+              </button>
+            </div>
+          </>
         </Sheet>
       )}
       {sheet === 'menu' && (
