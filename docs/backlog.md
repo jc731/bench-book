@@ -25,6 +25,13 @@ Ask after the first game played on 1.3 (owner, 2026-11-30):
 Rulings from the owner's read of the backlog after 1.2.1, with two games that week to test on and
 the first outside scorers to follow. In order:
 
+**Status after 1.3.0:** items 1, 2, 5, 8, 9 and 10 shipped in 1.3.0 (design:
+`docs/superpowers/specs/2026-11-30-1-3-batch-design.md`). Two changes from this list as built: the
+swap guard covers only the rows that moved, not the whole half, so a catch-up burst never loses a
+tap on another row; and the Plays CSV writes `#00` instead of a roster warning, which fixes the
+spreadsheet merge at its cause. Items 3, 4 and 6 are 1.4, with mockups. Item 7 waits on the
+follow-up above.
+
 1. **Usage counter split.** `taps` counts every button tap after Setup (Undo, Book, End Q, the
    check page, Later, Save, the More menu, timeouts), so taps-per-play is per-game overhead over
    plays: 2.60 on 0.12.2 (70 plays), 2.50 and 2.53 on 1.1.1 (two games on 2026-11-24: a 5th/6th
