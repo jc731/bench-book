@@ -6,70 +6,86 @@ What might come next for Bench Book, and why. Nothing here has a date. An entry 
 The 1.0 checklist lives in `CLAUDE.md`; it is met, and 1.0.0 shipped on 2026-11-24. Anything not
 on that checklist goes to 1.x.
 
-## Open: left over from the 1.0 work
+## The 1.3 batch (owner, 2026-11-30)
 
-These came up while building toward 1.0 and are not done. The `0.9.x` labels are the versions
-they were first aimed at.
+Rulings from the owner's read of the backlog after 1.2.1, with two games that week to test on and
+the first outside scorers to follow. In order:
 
-- **Starters and the lineup: revisit** (owner, 2026-11-19; still torn after the 2026-11-18 game).
-  With the floor/bench emphasis gone, an easy way to set starters or rearrange the lineup matters
-  more, for example a Starters toggle in team Setup. The owner hasn't settled what the lineup should
-  do. Trigger: the owner settles what the lineup should do; then design it again with mockups,
-  reviewed by the same group. Design the cards with room for 1.1's one-tap buttons, so the cards
-  aren't redone twice.
-  - Audit v0.11.0 (2026-11-20, F1): a first-timer did not see the one-shade floor/bench cue.
-- **0.9.x: a line-change view** for several subs at once, including several missed ones: move or
-  swap multiple players between floor and bench in one place (drag and drop, or a tap-to-swap).
-  Design note: the 0.9 critics rejected drag for single subs (hard to discover, and it fights the
-  bench's scrolling), and "Who's on the floor?" already toggles several players at once, so the
-  design should start from what a real game shows that sheet missing.
-- **0.9.x: from the 0.9.0 audit and persona reviews** (2026-11-17; check against tonight's game):
-  - Cards regroup after every sub (three reviewers): the incoming player could take the outgoing
-    player's slot instead.
-  - "Who's on the floor?": a tapped player stays under the old heading (audit F3, first-timer).
-  - A sub that belongs to an earlier quarter has no home: adding a missed foul from the check puts
-    the player on the floor now (audit F1). The check's Add play could ask who went out.
-    Audit v0.11.0 (2026-11-20, F2): 0.11 no longer promotes, but the Q2 sub went in as a Q3 one.
-  - A new opposing player can only be added after picking a play (audit F2).
-    Audit v0.11.0 (2026-11-20, F4): same order again, milder ("a small difference").
-  - With 11+ players, nothing hints that the bench scrolls; cut-off cards look like a glitch.
-  - "Stop asking this game" sits beside No number and can only be undone right away.
-  - Explain the bonus and amber team fouls in the How-to; say the first five start on Setup;
-    "Full: 3" doesn't say left or used; two Save buttons on the check with a play open.
-  - Plays CSV for spreadsheets: #0 and #00 merge in Excel; no date/opponent columns; explain `*`.
-  - Accessibility (brighter solid-card borders done in 0.9.2): "pressed" rows in Who went out?
-    read wrong to a screen reader; 40 px timeout buttons; larger phone text pushes timeouts
-    below the fold.
+1. **Usage counter split.** `taps` counts every button tap after Setup (Undo, Book, End Q, the
+   check page, Later, Save, the More menu, timeouts), so taps-per-play is per-game overhead over
+   plays: 2.60 on 0.12.2 (70 plays), 2.50 and 2.53 on 1.1.1 (two games on 2026-11-24: a 5th/6th
+   grade game with two halves and a running clock, 22 plays; an 8th grade game, 59 plays, 5 late
+   adds, 5 undos). Count the taps that record a play apart from the rest, and one-tap plays against
+   sheet plays, so the free-throw and +3 triggers can fire. Undos run about 5 a game on both
+   versions, and nothing says what caused them.
+2. **The activity swap: instant, with a short animation.** The owner's report from the 1.1 games:
+   "I wasn't catching it moving people." The 2 s settle delay lets the scorer's eyes go back to the
+   game before the row moves, so the move is missed and the swap looks like it did nothing. Owner's
+   direction: swap at once and animate the rows trading places, so the eye follows it. Design note:
+   the delay existed so a row never moves under the thumb; the 500 ms guard on +2/Foul after a swap
+   stays, and the animation must not block the next tap. The jersey-number order option stays a
+   candidate behind this.
+3. **A hint that the bench scrolls** (with 11+ players, cut-off rows look like a glitch; audits
+   v0.9.0 and v0.11.0). Owner: minor and minimalistic; run it past a few UX/UI personas before
+   building.
+4. **Edit both teams mid-game, and swap Home and Away.** Replaces "a new opposing player can only
+   be added after picking a play" (audits v0.9.0 F2, v0.11.0 F4): a team editor for both teams, which
+   also switches which side is Home, something like a "back to Setup" page option. Today's
+   ⋯ → Edit teams is the starting point.
+5. **Plays CSV for spreadsheets.** #0 and #00 merge in Excel; no date or opponent columns; explain
+   `*`. Owner: not urgent, those numbers are rare; a warning at Setup when 0 or 00 is entered is
+   enough for the merge.
+6. **A more striking foul count per player** (owner, 2026-11-24): the dots are small; for example
+   the row's background filling in step by step with each foul.
+7. **Team fouls on the quarter check.** Its trigger (a second game with a missed foul) fired at the
+   2026-11-24 8th grade game.
+8. **Export without names**: a choice on the export screen that blanks the name column, so a CSV
+   can go on a bug report or be shared.
+9. **Tech button wording**: today "Tech" then "Tech 2" in amber. The 2 has no unit, and beside
+   "Full: 3" (timeouts left) it reads like a budget. Suggested: "2 techs".
+10. **End Q4 follows the score**: one step whose main button is Start overtime when the app's score
+    is tied and End game when not, the other kept as a small option, since the app's score can be
+    wrong.
 
-## Rulings and candidates after 1.2 (owner, 2026-11-25)
+After the batch: the **cross-scorer check** (see "After 1.0" below). Much later, Phase 2 territory:
+two scorers keeping one game together and confirming each other's entries in a shared session
+(a worker or similar; the app has no server today).
 
-From two real games on 1.1.1 on 2026-11-24 (a 5th/6th grade game with two halves and a running
-clock, 22 plays; an 8th grade game, 59 plays, 5 late adds, 5 undos) and the owner's read of the
-backlog afterwards.
+Ruled out: a confirm when ending Q1 to Q3 (trigger to revisit: a quarter ended by mistake). +3
+stays off the row and free throws stay a popup; the 8th grade game had more 3s, not enough to move.
+Worth a design pass on their tap cost once item 1 measures it.
 
-- **The Usage CSV's taps-per-play cannot show what 1.1 saved.** `taps` counts every button tap
-  after Setup (Undo, Book, End Q, the check page, Later, Save, the More menu, timeouts), so the
-  ratio is per-game overhead over plays: 2.60 on 0.12.2 (70 plays), 2.50 and 2.53 on 1.1.1. The
-  first 1.3 item is a measurement fix: count the taps that record a play apart from the rest, and
-  count one-tap plays against sheet plays, so the free-throw and +3 triggers below can fire.
-  Undos run about 5 a game on both versions, and nothing says what caused them.
-- **No confirm for ending Q1 to Q3** (ruled out). Trigger: a quarter ended by mistake.
-- **End Q4 follows the score** (candidate for 1.3): one step whose main button is Start overtime
-  when the app's score is tied and End game when it is not, with the other kept as a small option,
-  since the app's score can be wrong.
-- **The bench-player warning waits on the lineup work** below: with the floor/bench emphasis gone,
-  a warning about it is low priority. Getting the lineup "useful in a non-intrusive way" stays
-  open.
-- **Tech button wording** (candidate for 1.3): today "Tech" then "Tech 2" in amber. The 2 has no
-  unit, and beside "Full: 3" (timeouts left) it reads like a budget. Suggested: "2 techs".
-- **The activity swap "feels broken in app today"** (owner; the e2e tests pass). What it did is
-  not yet described; find out before changing the rule. Either way, with about 10 players a side,
-  a plain jersey-number order would do, so the number-order option above stays a candidate.
-- **+3 stays off the row and free throws stay a popup.** The 8th grade game had more 3s, not
-  enough to move. Worth a design pass on how to cut their tap cost, after the usage fix above
-  measures it.
-- Also candidates for 1.3: the striking foul count, team fouls on the quarter check (its trigger,
-  a second game with a missed foul, has fired), and export without names.
+## Figure out subs (later release)
+
+The owner hasn't settled what the lineup should do (2026-11-19, still torn after the 2026-11-18
+game; reaffirmed 2026-11-30). With the floor/bench emphasis gone, an easy way to set starters or
+rearrange the lineup matters more, for example a Starters toggle in team Setup. Trigger: the owner
+settles what the lineup should do; then design it again with mockups, reviewed by the same group,
+with room for the 1.1 one-tap buttons. Everything about subs nests here (owner, 2026-11-30):
+
+- Audit v0.11.0 (2026-11-20, F1): a first-timer did not see the one-shade floor/bench cue.
+- **A line-change view** for several subs at once, including several missed ones: move or swap
+  multiple players between floor and bench in one place (drag and drop, or tap-to-swap). The 0.9
+  critics rejected drag for single subs (hard to discover, fights the bench's scrolling), and "Who's
+  on the floor?" already toggles several players at once, so the design starts from what a real
+  game shows that sheet missing.
+- **A sub that belongs to an earlier quarter has no home**: adding a missed foul from the check
+  puts the player on the floor now (audit v0.9.0 F1). The check's Add play could ask who went out.
+  Audit v0.11.0 (F2): 0.11 no longer promotes, but the Q2 sub went in as a Q3 one.
+- Cards regroup after every sub (three 0.9 reviewers): the incoming player could take the outgoing
+  player's slot instead.
+- "Who's on the floor?": a tapped player stays under the old heading (audit v0.9.0 F3).
+- **A warning when a play is credited to a bench player** (owner, 2026-11-23, from audit v0.11.0
+  F5). Low priority with the floor/bench emphasis gone (owner, 2026-11-25); word it as a check on
+  the slip, not the old lineup prompt.
+- Accessibility: "pressed" rows in Who went out? read wrong to a screen reader; 40 px timeout
+  buttons; larger phone text pushes timeouts below the fold.
+
+## Open: smaller items left over from the 0.9 audits
+
+- "Stop asking this game" sits beside No number and can only be undone right away.
+- Explain the bonus and amber team fouls in the How-to; say the first five start on Setup;
+  "Full: 3" doesn't say left or used; two Save buttons on the check with a play open.
 
 ## After 1.0 (1.x)
 
@@ -98,18 +114,10 @@ backlog afterwards.
   - Tap volume still felt high at the 2026-11-18 game (owner); 0.10's Usage CSV gives the baseline.
   - Still useful before designing: 30–40 real play-by-plays (high school or junior high) for the
     play mix, so the design isn't fitted to one game.
-- **Card order: an option to keep cards sorted by jersey number** (owner, 2026-11-24). Subs
-  continue to prove optional: the 2026-11-23 game recorded none. A customization setting, next to
-  "Our team on the left", choosing between the activity swap and a fixed number order. Trigger:
-  the 1.1 card layout, since full-width cards change what ordering is for.
-- **Small safety nets** (owner, 2026-11-23, from audit v0.11.0: "prob should add"):
-  - A warning when a play is credited to a bench player. Today it is taken silently and the
-    player goes on the floor (audit F5: the scripted slip at event 20, caught only by the
-    confirmation line). 0.10 removed "now on the floor" on purpose, so word this as a check on
-    the slip, not the old lineup prompt.
-  - A confirm when ending Q1 to Q3, which take one tap today (audits v0.6.0, v0.9.0, v0.11.0 F6;
-    no quarter has been ended by mistake yet). It adds a tap at every quarter end, so weigh it
-    against 1.1's tap counts. Ending Q4 already asks overtime or end game.
+- **Row order: an option to keep rows sorted by jersey number** (owner, 2026-11-24). Subs continue
+  to prove optional: the 2026-11-23 game recorded none. A customization setting, next to "Our team
+  on the left", choosing between the activity swap and a fixed number order. Waits behind 1.3
+  item 2, the instant swap, which may settle it.
 - **Maybe: nudges when something happens**, e.g. a foul while the other team is in the bonus
   suggests free throws for the fouled team. Only as a way to make things better, not a rule engine.
 - Cross-scorer check at halftime and end of game: compare what you recorded with the other
@@ -121,17 +129,6 @@ backlog afterwards.
   a server the app doesn't have today.
 - Share: post the score, or the stats after the game, to social media, so a team can send results
   out from the app (the phone's share sheet, with a text or image summary).
-
-- **Export without names** (owner, 2026-11-24): a choice on the export screen that writes the Book
-  and Plays CSVs with the name column blank (numbers only), so a scorer can attach one to a bug
-  report or share it publicly. Until then, the issue form asks for no names and accepts the Usage
-  CSV, which has none.
-
-- **A more striking foul count per player** (owner, 2026-11-24, while trying the 1.1 rows): the
-  five foul dots work but are small. Explore something more obvious at a glance, for example the
-  row's background filling in step by step with each foul, or another visual cue. Leave the dots
-  alone for 1.1 ("it's solid"). Trigger: after 1.1 ships, or a real game where a foul count was
-  misread.
 
 ## After 1.1: from the one-tap rows design (2026-11-24)
 
