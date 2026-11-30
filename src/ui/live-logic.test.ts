@@ -415,8 +415,11 @@ describe('the more band', () => {
   it('scrolls so the first covered row is the top row (Decided 3)', () => {
     // Rows 56 px tall at tops 0, 64, 128, 192; list top 0, scrollTop 0; band top 200: the row at 192 (bottom 248) is covered.
     expect(bandScrollTarget([0, 64, 128, 192], [56, 120, 184, 248], 200, 0, 0)).toBe(192);
-    // Scrolled 100 px and the list sits 50 px down the page: row top 30 (viewport) is 30 - 50 = -20 into the list.
+    // Scrolled 100 px, list top 0: the row at viewport top 68 (bottom 124 > 72) is the first covered one: 100 + 68.
     expect(bandScrollTarget([-60, 4, 68], [-4, 60, 124], 70, 0, 100)).toBe(168);
+    // The list sits 50 px down the page, scrollTop 100, band top 140: the row at viewport top 94 (bottom 150 > 142)
+    // is 94 - 50 = 44 into the list, so the target is 100 + 44 (without the listTop term it would be 194).
+    expect(bandScrollTarget([30, 94, 158], [86, 150, 214], 140, 50, 100)).toBe(144);
     expect(bandScrollTarget([0], [56], 200, 0, 7)).toBe(7); // nothing covered: stay put
   });
   it('words the band and its accessible name exactly (Decided 2, 3)', () => {

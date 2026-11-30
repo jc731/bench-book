@@ -92,6 +92,7 @@ interface Props {
 }
 
 export function EventSheet({ player, title, toast, onPlay, onUndo, onRedo, onClose, out = null, subRow = null, reserveSubRow = false, onAskAgain = null }: Props) {
+  const askRow = onAskAgain && !subRow; // the way back takes the sub-row slot: one or the other, never both
   return (
     <Sheet title={title ?? (player ? `#${player.number} ${player.name}`.trim() : '')} onClose={onClose}>
       <PlayButtons out={out} onPlay={onPlay} />
@@ -118,7 +119,7 @@ export function EventSheet({ player, title, toast, onPlay, onUndo, onRedo, onClo
       {/* Below everything else and apart from it. Gray: an ordinary button. On the live screen its space is kept,
           hidden, when there is no row (an untracked team, an out player, + Play), so the plays sit at one height on
           every sheet there; the check's Add play has no sub row and no blank footer. */}
-      {onAskAgain && !subRow && (
+      {askRow && (
         <div class="mt-3 border-t border-slate-600 pt-3">
           <button
             type="button"
@@ -129,7 +130,7 @@ export function EventSheet({ player, title, toast, onPlay, onUndo, onRedo, onClo
           </button>
         </div>
       )}
-      {(subRow || reserveSubRow) && !(onAskAgain && !subRow) && (
+      {(subRow || reserveSubRow) && !askRow && (
         <div class={`mt-3 border-t border-slate-600 pt-3 ${subRow ? '' : 'invisible'}`} aria-hidden={subRow ? undefined : true}>
           <button
             type="button"

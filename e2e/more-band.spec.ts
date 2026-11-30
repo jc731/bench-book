@@ -148,7 +148,9 @@ test('a tap on the visible part of a row partly under the band records its play 
   const bandTop = (await list.boundingBox())!.y + (await list.boundingBox())!.height - 24;
   expect(box.y).toBeLessThan(bandTop - 20); // the premise: the button's top part is clear of the band
   expect(box.y + box.height).toBeGreaterThan(bandTop); // and its foot is under it
-  await plus2.click({ position: { x: box.width / 2, y: 10 } });
+  // Inside the old 16 px fade, above the band: the click must pass through the fade to record (review final-review deferred item).
+  // A raw mouse click at that point: locator.click would scroll the row clear of the fade first and hide the very layer under test.
+  await page.mouse.click(box.x + box.width / 2, bandTop - 8);
   await score(page, 2, 0);
 });
 
@@ -187,11 +189,16 @@ test('Setup shows the first-five line under both rosters (inv. 12, spec 7)', asy
   await expect(page.getByText('The first five start. Change them with Starters before the first play.')).toHaveCount(2);
 });
 
-test('Ask whose number again: Away only, one undoable entry, no play, no plays count (inv. 11, spec 8)', async ({ page }) => {
+test('Ask whose number again: that team only, one undoable entry, no play, no plays count (inv. 11, spec 8, Review Focus 5)', async ({ page }) => {
   const app = await setup(page, 6, 6);
   const dialog = page.getByRole('dialog');
   const ask = dialog.getByRole('button', exact('Ask whose number again'));
   const plusPlay = (side: Side) => app.half(side).getByRole('button', exact('+ Play'));
+  const stopAsking = async (side: Side) => {
+    await plusPlay(side).click();
+    await dialog.getByRole('button', exact('+2')).click();
+    await dialog.getByRole('button', exact('Stop asking this game')).click();
+  };
 
   // Stop asking on Away (this records one play).
   await plusPlay('Away').click();
@@ -200,11 +207,24 @@ test('Ask whose number again: Away only, one undoable entry, no play, no plays c
   await dialog.getByRole('button', exact('Stop asking this game')).click();
   await score(page, 0, 2);
 
-  // Away's + Play now offers the way back; tapping it records no play.
+  // Review Focus 5: the bar's Undo of the play that set Stop asking takes the button away again (one entry).
+  await page.getByRole('button', exact('Undo')).click();
+  await score(page, 0, 0);
   await plusPlay('Away').click();
-  await expect(ask).toBeVisible();
-  await ask.click();
+  await expect(ask).toHaveCount(0);
+  await dialog.getByRole('button', exact('Done')).click();
+  await expect(dialog).toHaveCount(0);
+  await stopAsking('Away'); // set it again
   await score(page, 0, 2);
+
+  // Stop asking on Home too, so "Home is unchanged" has a setting to lose.
+  await stopAsking('Home');
+  await score(page, 2, 2);
+
+  // Away's + Play offers the way back; tapping it records no play.
+  await plusPlay('Away').click();
+  await ask.click();
+  await score(page, 2, 2);
   await expect(dialog.getByTestId('sheet-status')).toHaveText('Asking whose number again (Away)');
   await expect(ask).toHaveCount(0);
 
@@ -215,21 +235,22 @@ test('Ask whose number again: Away only, one undoable entry, no play, no plays c
   await expect(ask).toHaveCount(0);
   await dialog.getByRole('button', exact('Done')).click();
 
-  // The next Away + Play asks Whose number?; Home's setting is unchanged (it asked all along).
+  // Away asks Whose number? again; Home still has Stop asking on: it offers the button and records straight away.
   await plusPlay('Away').click();
   await dialog.getByRole('button', exact('+2')).click();
   await expect(dialog).toHaveAccessibleName('Whose number?');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await plusPlay('Home').click();
-  await expect(ask).toHaveCount(0);
+  await expect(ask).toBeVisible(); // would be gone if the toggle had cleared both sides
   await dialog.getByRole('button', exact('+2')).click();
-  await expect(dialog).toHaveAccessibleName('Whose number?');
-  await page.keyboard.press('Escape');
-  await score(page, 0, 2);
+  await expect(dialog).toHaveCount(0); // no Whose number? prompt
+  await score(page, 4, 2);
 
-  // Usage: the toggle bumped no plays count; one play was recorded.
+  // Usage (spec 8): the toggle bumped only taps. Plays: Away, Away (re-set), Home, Home = 4. Undos 2 (bar, sheet), redos 0 are the taps above.
   await app.openEnd();
-  const rows = await downloadCsv(page, page.getByRole('button', { name: 'Usage CSV', exact: true }));
-  expect(Number(rows[1][rows[0].indexOf('plays')])).toBe(1);
+  const [header, row] = await downloadCsv(page, page.getByRole('button', exact('Usage CSV')));
+  const v = (k: string) => Number(row[header.indexOf(k)]);
+  expect({ plays: v('plays'), undos: v('undos'), redos: v('redos') }).toEqual({ plays: 4, undos: 2, redos: 0 });
+  for (const k of ['edits', 'deletes', 'late_adds', 'subs', 'team_edits', 'quick_plays']) expect(v(k), k).toBe(0);
 });

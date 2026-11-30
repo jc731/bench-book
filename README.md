@@ -55,10 +55,12 @@ in the middle of a game unless you tap it.
    a small Home or Away (the opponent's date default, MM-DD, is not shown as a name). Each player
    is a row with their number, small gray points, foul dots and two buttons: `+2` and `Foul` are
    one tap on the row. Tap the number for everything else: `+3`, `FT made`, `FT missed`,
-   `Tech foul`, fixes and subs. The list scrolls when a team has more rows than fit. Under each
+   `Tech foul`, fixes and subs. The list scrolls when a team has more rows than fit, and a **⌄ N more** band at its foot
+   counts the rows below and scrolls to them. Under each
    half's rows is a dashed **+ Play** button for a play with no row: pick the play, then
    **Whose number?** credits a typed number (adding a new one to that team), or **No number**
-   records it for the team only. Beside it are **Sub** and **Tech** (the bench or coach tech),
+   records it for the team only (**Stop asking this game** skips the prompt; **Ask whose number again**
+   in the same sheet turns it back on). Beside it are **Sub** and **Tech** (the bench or coach tech),
    then the team's timeout buttons (`Full: 3`, `30s: 2`, plus `OT` in overtime), each showing
    what is left; one at zero asks first. **Undo**, **Book**, **End Q** and **⋯** are on the
    bottom bar. One line above the bar shows what was just entered, naming the team, and stays
