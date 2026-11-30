@@ -1017,7 +1017,7 @@ test('deliberate sub: #15 checks in for #10 in 3 taps; the toast names both and 
   expect(r.y).toBeGreaterThanOrEqual(done.y + done.height + 8);
   expect(r.height).toBeGreaterThanOrEqual(44);
   await expect(row).toHaveClass(/border-slate-/);
-  await expect(row).not.toHaveClass(/bg-white|sky|amber|green/);
+  await expect(row).not.toHaveClass(/bg-white|sky|amber|emerald|green/);
   // Tap 2: the sub row. #15 is already on, so the floor is 6.
   await row.click();
   await expect(sheet).toHaveAccessibleName('Who went out?');
@@ -1110,14 +1110,14 @@ test('line change at a quarter break: "Who\'s on the floor?", 4 toggles each way
   await expect(group('On the bench')).toHaveCount(4);
   const count = sheet.getByTestId('sub-count');
   await expect(count).toHaveText('5 on the floor');
-  await expect(count).toHaveClass(/text-green-/);
+  await expect(count).toHaveClass(/text-emerald-/);
   for (const n of [10, 11, 12, 13]) {
     await expect(subRow(page, n)).toHaveAttribute('aria-pressed', 'true');
     await subRow(page, n).click();
     await expect(subRow(page, n)).toHaveAttribute('aria-pressed', 'false');
   }
   await expect(count).toHaveText('1 on the floor');
-  await expect(count).not.toHaveClass(/green/);
+  await expect(count).not.toHaveClass(/emerald|green/);
   for (const n of [15, 16, 17]) await subRow(page, n).click();
   // Done never requires 5: at 4 the sheet is still open, waiting for Done.
   await expect(count).toHaveText('4 on the floor');
