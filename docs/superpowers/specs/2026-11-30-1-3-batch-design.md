@@ -40,8 +40,12 @@ blue flash happen after the scorer has looked back at the court.
    scorer who scrolled to the bench, tapped the wrong bench player and pressed Undo needs the bench
    still in view. With that split the 5 s hand-scroll hold (`HAND_SCROLL_HOLD_MS`,
    `scrollBackAllowed`) is no longer needed and is removed.
-4. The 500 ms guard on the half's +2 and Foul after a swap stays (`SWAP_GUARD_MS`). The number
-   area stays unguarded.
+4. The 500 ms guard (`SWAP_GUARD_MS`) after a swap covers only the rows that moved in that swap
+   (up and down), from when the swap was drawn. +2 and Foul on every other row record normally. The
+   number area stays unguarded. Ruled 2026-11-30 (final review I2); this replaces "the half's +2 and
+   Foul". Why: the swap now lands 500 ms after any play, so the guard window falls inside active
+   entry, and a silent drop on a row that did not move loses a play during a catch-up burst. Only a
+   moved row can be under a finger aimed at its old place.
 5. Subs show at once, as today. The display order never changes the saved game.
 
 The owner on the moved row under the thumb: "rarely are there going to be 'tap twice on purpose'

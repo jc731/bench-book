@@ -231,9 +231,10 @@ describe('playsCsv', () => {
     expect(rows[2][11]).toBe('');
   });
 
-  test('plays CSV stays raw for formula-like text', () => {
+  // Replaces 'plays CSV stays raw for formula-like text' (owner ruling 2026-11-30: the Plays CSV is guarded like the Book CSV).
+  test('plays CSV guards formula-like text: =SUM(1) exports as \'=SUM(1)', () => {
     const rows = parse(playsCsv(add(withName(game(), 'p4', '=SUM(1)'), 1, { type: 'FG2', playerId: 'p4' })));
-    expect(rows[1][4]).toBe('=SUM(1)');
+    expect(rows[1][4]).toBe("'=SUM(1)");
   });
 
   test('non-scoring events leave points empty; keeps raw 00 and BOM', () => {

@@ -69,6 +69,8 @@ test('inv. 10: tied at Q4 makes Start overtime the white main button; not tied m
     await expect(tied ? ot : end).toHaveClass(/text-slate-900/);
     await expect(tied ? end : ot).not.toHaveClass(/bg-white/);
     await expect(tied ? end : ot).toHaveClass(/border-2/);
+    // m4: the main button drops its colored border (a kept one would read as the state it marks).
+    await expect(tied ? ot : end).not.toHaveClass(/border-(sky|red)-/);
   }
 });
 
@@ -86,6 +88,22 @@ test('inv. 10: a one-team game has no main button at the end of Q4', async ({ pa
     await expect(b).not.toHaveClass(/bg-white/);
     await expect(b).toHaveClass(/border-2/);
   }
+});
+
+test('Review Focus 4: OT1 not tied makes End game the white main button', async ({ page }) => {
+  const app = await start(page);
+  await app.score('Player One', '+2');
+  await app.opp(2);
+  await toQ4(page);
+  await app.endPeriodThen('Q4', 'Start overtime');
+  await app.score('Player One', '+2'); // Home 4, Away 2 in OT1
+  await page.getByRole('navigation').getByRole('button', exact('End OT1')).click();
+  const dlg = page.getByRole('dialog');
+  await expect(dlg.getByText('App score: Home 4, Away 2')).toBeVisible();
+  const end = dlg.getByRole('button', { name: /^End game/ });
+  await expect(end).toHaveClass(/bg-white/);
+  await expect(end).not.toHaveClass(/border-(sky|red)-/);
+  await expect(dlg.getByRole('button', { name: /^Start overtime/ })).not.toHaveClass(/bg-white/);
 });
 
 test('Review Focus 4: OT1 tied gives the same sheet', async ({ page }) => {

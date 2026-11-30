@@ -9,8 +9,9 @@ All notable changes to Bench Book are listed here, in the
 - The bench Tech button reads `Tech`, then `1 tech` or `2 techs` in amber, instead of `Tech 2` beside the timeouts left.
 - The End Q4 / End OT sheet shows the app's score, and the white main button is Start overtime when it is tied and End game when it is not (neither in a one-team game).
 - The Usage CSV counts `quick_plays`: plays recorded with a row's one-tap +2 or Foul.
+- The Plays CSV writes numbers with their `#` (`#4`, `#00`), so a spreadsheet keeps `#0` and `#00` apart, ends with `game_date` and `opponent` columns (opponent blank with Leave names out), and a name starting with `=`, `+`, `-` or `@` gets a leading `'` as in the Book CSV.
 - How-to: explains the `*` in the Book CSV and Leave names out.
-- The activity swap shows half a second after the play that causes it, instead of after a 2 s pause in tapping, and the rows slide to their new places (no slide with reduced motion). A play on a half scrolls its list to the top, even after you scrolled it; Undo and Redo never scroll it.
+- The activity swap shows half a second after the play that causes it, instead of after a 2 s pause in tapping, and the rows slide to their new places (no slide with reduced motion). A swap from a play on that half scrolls its list to the top, even after you scrolled it; Undo and Redo never scroll it. For half a second after a swap only the rows that moved ignore +2 and Foul; every other row records normally.
 
 ## [1.2.1] - 2026-11-30
 

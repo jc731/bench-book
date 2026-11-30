@@ -47,5 +47,5 @@ export function playsCsv(g: Game, opts: ExportOptions = {}): string {
       g.info.date, opts.namesOut ? '' : g.info.opponent,
     ]);
   }
-  return toCsv(rows);
+  return toCsv(rows, { guard: true });
 }

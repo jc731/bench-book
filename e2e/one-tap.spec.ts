@@ -334,24 +334,47 @@ test('no opponent roster: Away has no rows and its controls are in view (inv. 6)
   await app.expectControlsInView();
 });
 
-test('the swap guard holds that half\'s row buttons for 500 ms only (inv. 7)', async ({ page }) => {
+// Replaces 'the swap guard holds that half\'s row buttons for 500 ms only (inv. 7)' (retimed in 1.3, then
+// narrowed to the moved rows by the 2026-11-30 ruling, spec §1.4): the old test tapped a row that did
+// not move and expected it dropped, which is the data loss the ruling removes.
+test('the swap guard holds only the rows that moved, for 500 ms (inv. 7, spec §1.4)', async ({ page }) => {
   const app = await startSeven(page, true);
   await freeze(page);
-  await app.quick2('Home', '44').click(); // a bench player: after the beat the Home order swaps
-  await page.clock.runFor(550); // retimed from 2100 in 1.3: SWAP_BEAT_MS
+  await app.quick2('Home', '44').click(); // a bench player: after the beat #44 moves up and another row moves down
+  await page.clock.runFor(550); // the swap was drawn at 500: 50 ms ago
   await expect(app.half('Home').getByTestId('swap-status')).toHaveText('#44 moved up');
   await score(page, 2, 0);
-  // The swap showed between 0 and 100 ms ago.
-  await app.quick2('Home', '00').click();
-  await score(page, 2, 0); // Home half guarded: nothing recorded
+  await app.quick2('Home', '4').click(); // #4 moved down: guarded, nothing recorded
+  await score(page, 2, 0);
+  await app.quick2('Home', '23').click(); // #23 did not move: records at once (the catch-up case)
+  await score(page, 4, 0);
   await app.quick2('Away', '21').click();
-  await score(page, 2, 2); // Away half unaffected
+  await score(page, 4, 2); // Away half unaffected
   await app.card('Player Two').click(); // the number area always works
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', exact('Done')).click();
   await page.clock.runFor(500); // 500 ms+ after the swap
-  await app.quick2('Home', '00').click();
-  await score(page, 4, 2);
+  await app.quick2('Home', '4').click();
+  await score(page, 6, 2);
+});
+
+test('a sub recorded during a running slide leaves every row\'s transform none on the next frame (spec §1.5)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const app = await setup(page, 12);
+  await freeze(page);
+  await app.quick2('Home', '21').click();
+  await page.clock.runFor(520); // 20 ms into the 250 ms slide
+  const mid = await transforms(page, 'Home');
+  expect(Object.values(mid).some((t) => t !== 'none'), 'the slide is running').toBe(true);
+  // #10 comes out (six are on the floor after the bench play); the sub changes the order at once.
+  await app.half('Home').getByRole('button', { name: /^#10,/ }).click();
+  await page.getByRole('dialog').getByRole('button', exact('#10 comes out')).click();
+  await page.getByRole('dialog').getByRole('button', { name: /^#15(,| |$)/ }).click();
+  await page.getByRole('dialog').getByRole('button', exact('Done')).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.clock.runFor(20);
+  const after = await transforms(page, 'Home');
+  expect(Object.values(after).every((t) => t === 'none'), JSON.stringify(after)).toBe(true);
 });
 
 test('row +2 then Undo leaves the game as before (Review Focus 1)', async ({ page }) => {

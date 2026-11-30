@@ -15,6 +15,10 @@ Ask after the first game played on 1.3 (owner, 2026-11-30):
   (for example a small up-arrow until the next tap on that half). Held back until then.
 - **Did the 1.2 per-player table catch fouls?** The team-fouls-on-the-check item waits on this.
 - **The Usage CSV's new `quick_plays` column**: the first measured saving from the one-tap rows.
+- **Logging the cause of undos (not built).** Trigger: undos stay at about 5 a game after the 1.3
+  swap change; then log what each undo reversed (spec §2).
+- **Team fouls on the quarter check (not built).** Trigger: a missed foul that gets past the 1.2
+  per-player table at a game (spec §7).
 
 ## The 1.3 batch (owner, 2026-11-30)
 

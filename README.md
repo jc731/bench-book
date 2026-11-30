@@ -92,8 +92,10 @@ in the middle of a game unless you tap it.
    an ended game back in play.
 7. **Export.** From Final, download the Book CSV (pairs with the paper book page, with a block
    for each team you recorded; plays with no number get a "No number" row, so each block adds
-   up) and the Plays CSV (every entry, in order, each marked Home or Away). A separate Usage CSV
-   counts taps and fixes for the game, with no names.
+   up) and the Plays CSV (every entry, in order, each marked Home or Away; numbers written with a
+   `#`, and the game date and opponent at the end). A separate Usage CSV counts taps and fixes
+   for the game, with no names. **Leave names out** blanks the names in the Book and Plays CSVs
+   and keeps only the date in the filenames, so a file can be shared.
 
 **Experiments**, under ⋯, holds settings that may change or go away: **Our team on the left**,
 and an opt-in **Timeout clock** (off by default) that counts down 60 or 30 seconds when a timeout

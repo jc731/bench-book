@@ -69,6 +69,8 @@ test('How-to screenshots', async ({ page }) => {
 
   // Subs: #44 scores from the bench, so six are on, and the Sub button asks who went out.
   await app.score('Player Seven', '+2');
+  // The swap lands 500 ms after the play, slides 250 ms and flashes 1 s: wait it out so the shot never catches one.
+  await page.waitForTimeout(500 + 250 + 1000 + 300); // SWAP_BEAT_MS + SLIDE_MS + FLASH_SWAP_MS + margin
   await app.subButton('Home').click();
   await expect(dialog()).toHaveAccessibleName('Who went out?');
   await expect(dialog().getByText('longest without a play', { exact: true })).toBeVisible();

@@ -123,7 +123,7 @@ const TONE = {
  * An activity swap shows SWAP_BEAT_MS after the play that caused it (1.3); the moved rows slide to
  * their new places (SLIDE_MS, none with reduced motion) and flash, the list scrolls back to the top
  * when the play was entered on this half (`scrollOnSwap`; never after Undo or Redo), a hidden status
- * line names who moved up, and the half's +2 and Foul ignore taps for SWAP_GUARD_MS.
+ * line names who moved up, and the +2 and Foul of the rows that moved ignore taps for SWAP_GUARD_MS.
  */
 export function TeamHalf({ side, name, tone, isUs, roster, team, lineup, settleKey, scrollOnSwap, period, onPick, onQuick, onTeamPlay, onBench, onSub, onTimeout }: Props) {
   const t = TONE[tone];
@@ -133,7 +133,8 @@ export function TeamHalf({ side, name, tone, isUs, roster, team, lineup, settleK
   const index = new Map(roster.map((p, i) => [p.id, i]));
 
   const listRef = useRef<HTMLDivElement>(null);
-  const swapShownAt = useRef<number | null>(null);
+  // When each row that moved in the last swap was drawn in its new place (spec §1.4): only those rows guard.
+  const movedAt = useRef(new Map<string, number>());
   const holdTop = useRef<number | null>(null);
   const [swapText, setSwapText] = useState('');
   // Counts swaps that should scroll the list back to the top; the effect below does it after the render.
@@ -153,13 +154,13 @@ export function TeamHalf({ side, name, tone, isUs, roster, team, lineup, settleK
   const layout = useSettledLayout(lineup.layout, settleKey, (before, after) => {
     const at = Date.now();
     const { roster: r, top, scrollOnSwap: scroll } = now.current;
-    swapShownAt.current = at;
     // The rows' drawn places, a running slide included (the rect carries the transform), before the new order renders.
     const from = new Map<string, number>();
     listRef.current?.querySelectorAll<HTMLElement>('[data-row-id]').forEach((el) => from.set(el.dataset.rowId!, el.getBoundingClientRect().top));
     slideFrom.current = from;
     const up = movedUp(before, after, top);
     const down = movedUp(after, before, top);
+    movedAt.current = new Map([...up, ...down].map((id) => [id, at] as [string, number]));
     flashFor([...up, ...down], FLASH_SWAP_MS);
     const numbers = up.map((id) => r.find((p) => p.id === id)?.number).filter((n): n is string => n !== undefined);
     setSwapText(numbers.length > 0 ? movedUpText(numbers) : '');
@@ -179,10 +180,11 @@ export function TeamHalf({ side, name, tone, isUs, roster, team, lineup, settleK
     const from = slideFrom.current;
     slideFrom.current = null;
     const list = listRef.current;
-    if (!from || !list) return;
+    // Any layout change ends a running slide, a sub included: the rows it was moving have been reordered.
     cancelAnimationFrame(slideFrame.current);
+    list?.querySelectorAll<HTMLElement>('[data-row-id]').forEach((el) => (el.style.transform = ''));
+    if (!from || !list) return;
     const rows = [...list.querySelectorAll<HTMLElement>('[data-row-id]')];
-    rows.forEach((el) => (el.style.transform = ''));
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const moves = rows
       .map((el) => ({ el, dy: (from.get(el.dataset.rowId!) ?? NaN) - el.getBoundingClientRect().top }))
@@ -230,8 +232,8 @@ export function TeamHalf({ side, name, tone, isUs, roster, team, lineup, settleK
         class={`h-[52px] w-14 shrink-0 rounded-md border-2 text-lg font-bold ${out ? 'border-dashed' : ''} ${cls} ${type === 'FOUL' ? 'ml-3' : ''}`}
         aria-label={quickLabel(side, p.number, type)}
         onClick={() => {
-          // A finger already reaching for a row must not land on the row a swap just slid in.
-          if (swapGuarded(swapShownAt.current, Date.now())) return;
+          // A finger already reaching for a row must not land on a row a swap just slid; rows that did not move record normally.
+          if (swapGuarded(movedAt.current.get(p.id) ?? null, Date.now())) return;
           const taken = onQuick(p, type);
           if (taken && !out) flashFor([p.id], FLASH_TAP_MS);
         }}

@@ -44,7 +44,7 @@ describe('how-to content', () => {
     expect(t).toMatch(/Half a second after the play, their row slides up into the top five/);
     expect(t).toMatch(/flash blue and the list scrolls back to the top/);
     expect(t).toMatch(/Undo .*never scrolls the list/);
-    expect(t).toMatch(/half a second.*\+2 and Foul on that half ignore taps/);
+    expect(t).toMatch(/half a second.*\+2 and Foul on the rows that moved ignore taps/);
   });
   it('gives the first-use tip verbatim', () =>
     expect(text('Reading the screen')).toContain('Tap a number for 3s, free throws and fixes.'));
