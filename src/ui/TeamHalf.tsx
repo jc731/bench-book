@@ -4,8 +4,8 @@ import type { Lineup } from '../core/lineup';
 import { isOvertime } from '../core/periods';
 import type { Player, TimeoutKind } from '../core/types';
 import {
-  BENCH_CARD_TEXT, FLASH_SWAP_MS, FLASH_TAP_MS, SLIDE_MS, SWAP_BEAT_MS, countText, techText, movedUp, movedUpText, numberAreaLabel, quickLabel,
-  rowGroupLabel, shownLayout, subButtonText, swapGuarded, teamFoulsWarn, timeoutButtonText, timeoutsLeft, type QuickPlay, type TeamTag,
+  BAND_PX, BENCH_CARD_TEXT, FLASH_SWAP_MS, FLASH_TAP_MS, SLIDE_MS, SWAP_BEAT_MS, countText, techText, movedUp, movedUpText, numberAreaLabel, quickLabel,
+  bandLabel, bandScrollTarget, bandTapAllowed, bandText, moreBelow, rowGroupLabel, shownLayout, subButtonText, swapGuarded, teamFoulsWarn, timeoutButtonText, timeoutsLeft, type QuickPlay, type TeamTag,
 } from './live-logic';
 
 interface Props {
@@ -70,6 +70,7 @@ const TONE = {
     quick: 'border-slate-500 bg-slate-200 active:bg-slate-300',
     quickOutline: 'border-slate-500 bg-transparent active:bg-slate-200',
     fade: 'from-slate-200',
+    band: 'bg-slate-200 text-slate-600',
     dotWarn: 'bg-amber-600',
     restDotWarn: 'bg-amber-700',
     benchTech: 'border-amber-700',
@@ -97,6 +98,7 @@ const TONE = {
     quick: 'border-slate-400 bg-slate-600 active:bg-slate-500',
     quickOutline: 'border-slate-400 bg-transparent active:bg-slate-700',
     fade: 'from-slate-900',
+    band: 'bg-slate-900 text-slate-300',
     dotWarn: 'bg-amber-400',
     restDotWarn: 'bg-amber-400',
     benchTech: 'border-amber-400',
@@ -151,7 +153,7 @@ export function TeamHalf({ side, name, tone, isUs, roster, team, lineup, settleK
   // Display order is the lineup's layout, but an activity swap shows SWAP_BEAT_MS after the play, so the
   // tap's own flash lands first and two plays inside the beat make one swap. A sub shows at once, and
   // starts none of what follows.
-  const layout = useSettledLayout(lineup.layout, settleKey, (before, after) => {
+  const [layout, swapPending] = useSettledLayout(lineup.layout, settleKey, (before, after) => {
     const at = Date.now();
     const { roster: r, top, scrollOnSwap: scroll } = now.current;
     // The rows' drawn places, a running slide included (the rect carries the transform), before the new order renders.
@@ -206,6 +208,48 @@ export function TeamHalf({ side, name, tone, isUs, roster, team, lineup, settleK
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     listRef.current?.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
   }, [scrollBack]);
+  // The band (1.4): N counts the rows reaching below its top. Measured from the rows' boxes on the list's
+  // scroll and resize and whenever the drawn order or the roster changes; a running slide's transform moves a
+  // row's box, so the count is re-measured when the slide ends (the layout effect above clears it by then).
+  const [more, setMore] = useState(0);
+  const measure = () => {
+    const list = listRef.current;
+    if (!list) return null;
+    const rows = [...list.querySelectorAll<HTMLElement>('[data-row-id]')].map((el) => el.getBoundingClientRect());
+    const listRect = list.getBoundingClientRect();
+    return { rows, listTop: listRect.top, bandTop: listRect.bottom - BAND_PX };
+  };
+  const recount = () => {
+    const m = measure();
+    if (m) setMore(moreBelow(m.rows.map((r) => r.bottom), m.bandTop));
+  };
+  const recountRef = useRef(recount);
+  recountRef.current = recount;
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const on = () => recountRef.current();
+    list.addEventListener('scroll', on, { passive: true });
+    const ro = new ResizeObserver(on);
+    ro.observe(list);
+    return () => {
+      list.removeEventListener('scroll', on);
+      ro.disconnect();
+    };
+  }, []);
+  useLayoutEffect(() => {
+    recountRef.current();
+    const timer = window.setTimeout(() => recountRef.current(), SLIDE_MS + 50);
+    return () => window.clearTimeout(timer);
+  }, [layout.join(','), roster.length]);
+  const onBand = () => {
+    const m = measure();
+    const at = movedAt.current.size > 0 ? Math.max(...movedAt.current.values()) : null;
+    if (!m || !listRef.current || !bandTapAllowed(swapPending, at, Date.now())) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const top = bandScrollTarget(m.rows.map((r) => r.top), m.rows.map((r) => r.bottom), m.bandTop, m.listTop, listRef.current.scrollTop);
+    listRef.current.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
+  };
   const ordered = layout.filter((id) => index.has(id)).map((id) => index.get(id)!);
 
   const rowFor = (i: number, pos: number) => {
@@ -304,11 +348,26 @@ export function TeamHalf({ side, name, tone, isUs, roster, team, lineup, settleK
       <div role="status" class="sr-only" data-testid="swap-status">{swapText}</div>
       <div class="flex min-h-0 flex-1 flex-col gap-1.5 px-1 pb-1.5">
         <div class="relative min-h-0 flex-1">
-          <div ref={listRef} class="h-full overflow-y-auto pb-4 [overflow-anchor:none]" data-testid="row-list">
+          <div ref={listRef} class="h-full overflow-y-auto pb-[24px] [overflow-anchor:none]" data-testid="row-list">
             <div class="flex flex-col gap-2">{ordered.map((i, pos) => rowFor(i, pos))}</div>
           </div>
-          {/* A 16 px fade at the foot of the list: it scrolls. No "N more" counter. */}
-          <div class={`pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t ${t.fade} to-transparent`} aria-hidden="true" />
+          {/* The band (1.4): "⌄ N more" over the foot of the list, 24 px, the half's own background, a short fade
+              above it so rows do not end at a hard edge. It shows only while rows reach below it; a tap scrolls
+              the covered row to the top (not a play, records nothing). It covers only its own 24 px, so a row
+              partly under it stays tappable on the part that shows. */}
+          {more > 0 && (
+            <>
+              <div class={`pointer-events-none absolute inset-x-0 bottom-[24px] h-4 bg-gradient-to-t ${t.fade} to-transparent`} aria-hidden="true" />
+              <button
+                type="button"
+                class={`absolute inset-x-0 bottom-0 h-[24px] whitespace-nowrap text-xs font-semibold leading-[24px] ${t.band}`}
+                aria-label={bandLabel(more)}
+                onClick={onBand}
+              >
+                {bandText(more)}
+              </button>
+            </>
+          )}
         </div>
         {/* The controls sit at the foot of the half, in the same place whatever the roster size. */}
         <div class="flex shrink-0 flex-col gap-1.5">
@@ -391,10 +450,10 @@ function useFlash(): [Set<string>, (ids: string[], ms: number) => void] {
  * The layout to draw. When `target` first differs from the order drawn, one timer starts for
  * SWAP_BEAT_MS; further changes of `target` do not restart it, and taps and scrolls do not touch it
  * (spec §1.1). When it fires the newest `target` is drawn. A change of `key` shows `target` at once.
- * `onSwap(before, after)` runs when the timer fires and the drawn order changes (an activity swap, or
+ * Also returns whether a swap is pending. `onSwap(before, after)` runs when the timer fires and the drawn order changes (an activity swap, or
  * an Undo's revert of one), never for a change of `key`.
  */
-function useSettledLayout(target: string[], key: string, onSwap: (before: string[], after: string[]) => void): string[] {
+function useSettledLayout(target: string[], key: string, onSwap: (before: string[], after: string[]) => void): [string[], boolean] {
   const [shown, setShown] = useState(target);
   const [shownKey, setShownKey] = useState(key);
   const latest = useRef(target);
@@ -422,5 +481,5 @@ function useSettledLayout(target: string[], key: string, onSwap: (before: string
     }, SWAP_BEAT_MS);
     return () => window.clearTimeout(timer);
   }, [pending, immediate, key]);
-  return drawn;
+  return [drawn, pending];
 }

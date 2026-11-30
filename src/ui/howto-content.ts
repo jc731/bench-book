@@ -26,7 +26,7 @@ export const HOWTO_SECTIONS: HowtoSection[] = [
     title: 'Record a play',
     body: [
       'Home is on the left with light rows, Away on the right with dark ones, and a small US tag marks your team. To keep your team on the left home or away, turn on ⋯ → Experiments → Our team on the left. A team name you entered shows at the top of its half, under Home or Away.',
-      'Each player is a row with their number, so there are no names on the screen. +2 and Foul are one tap on the row. Tap the number, small gray points beside it, for everything else: +3, free throws, a tech, fixes and subs. The list scrolls when a team has more rows than fit. The line above the bar names the team, for example #4 (Home) +2.',
+      'Each player is a row with their number, so there are no names on the screen. +2 and Foul are one tap on the row. Tap the number, small gray points beside it, for everything else: +3, free throws, a tech, fixes and subs. The list scrolls when a team has more rows than fit: a gray ⌄ N more band at its foot says how many rows are below, and a tap on it scrolls down. The line above the bar names the team, for example #4 (Home) +2.',
     ],
   },
   {
@@ -97,7 +97,7 @@ export const HOWTO_SECTIONS: HowtoSection[] = [
       "Each half's header shows that team's fouls for the quarter, amber from 4 (in overtime the count includes Q4). In the bonus, a badge in the strip at the top names the team that shoots, for example Home shoots, over its half. Each row's foul dots turn amber at 4, with an amber ring around the row, and at 5 the row shows a red ring and OUT, with its number grayed. On an out row, +2 and Foul have dashed borders and record nothing: they open the player's sheet, which asks first. A tap that lands twice within a moment records once. The first time you reach this screen on a phone, a tip on the line above the bar reads: Tap a number for 3s, free throws and fixes.",
       `Running score, under ⋯, shows your team only. ${MARK_LEGEND}`,
     ],
-    image: { src: '/howto/reading-the-screen.png', alt: 'The live screen in Q1 with both rosters: Home, marked US, on the left with team fouls 5, one row per player showing the number, small gray points, foul dots and two buttons, +2 and Foul, with #12 at four amber foul dots inside an amber ring, and the first shaded row after the top five, #31, fading out at the foot of the scrolling list; Away on the right with its own rows; Away shoots; under each half, + Play beside the Sub and Tech buttons, then the timeout buttons.' },
+    image: { src: '/howto/reading-the-screen.png', alt: 'The live screen in Q1 with both rosters: Home, marked US, on the left with team fouls 5, one row per player showing the number, small gray points, foul dots and two buttons, +2 and Foul, with #12 at four amber foul dots inside an amber ring, and the first shaded row after the top five, #31, cut off at the foot of the scrolling list; Away on the right with its own rows; Away shoots; under each half, + Play beside the Sub and Tech buttons, then the timeout buttons.' },
   },
   {
     id: 'wrong',

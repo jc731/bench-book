@@ -5,6 +5,8 @@ All notable changes to Bench Book are listed here, in the
 
 ## [Unreleased]
 
+- A team's list that scrolls now ends in a `⌄ N more` band, N being the rows below it, instead of a faint fade. Tap it to scroll down to the first row it covers; it goes away at the end of the list. The band covers only its own 24 px, so a row partly under it stays tappable on the part that shows.
+
 ## [1.3.1] - 2026-11-30
 
 - The sub sheet's count turns the same green as every other "done" mark when five are on the floor.

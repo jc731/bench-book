@@ -11,7 +11,7 @@ import {
 import type { Lineup } from '../core/lineup';
 import {
   halfName, outReason, shownLayout, SWAP_BEAT_MS, SLIDE_MS, ROW_TIP, quickKey, isDoubleTap, quickAction, swapGuarded, movedUp,
-  quickLabel, numberAreaLabel, rowGroupLabel, movedUpText,
+  quickLabel, numberAreaLabel, rowGroupLabel, movedUpText, moreBelow, bandScrollTarget, bandText, bandLabel, bandTapAllowed,
 } from './live-logic';
 
 const issue = (period: number, status: PeriodCheck['status']): PeriodCheck => ({
@@ -401,5 +401,32 @@ describe('endMain', () => {
 describe('techText', () => {
   it('reads Tech, 1 tech, 2 techs', () => {
     expect([0, 1, 2].map(techText)).toEqual(['Tech', '1 tech', '2 techs']);
+  });
+});
+
+// 1.4 the "⌄ N more" band (docs/superpowers/specs/2026-11-30-1-4-more-band-design.md, Decided 2-3)
+describe('the more band', () => {
+  it('counts rows whose bottom is more than 2 px below the band top (Decided 2)', () => {
+    expect(moreBelow([100, 164, 228], 200)).toBe(1);
+    expect(moreBelow([202], 200)).toBe(0); // bandTop + 2: the tolerance
+    expect(moreBelow([203], 200)).toBe(1); // bandTop + 3
+    expect(moreBelow([], 200)).toBe(0);
+  });
+  it('scrolls so the first covered row is the top row (Decided 3)', () => {
+    // Rows 56 px tall at tops 0, 64, 128, 192; list top 0, scrollTop 0; band top 200: the row at 192 (bottom 248) is covered.
+    expect(bandScrollTarget([0, 64, 128, 192], [56, 120, 184, 248], 200, 0, 0)).toBe(192);
+    // Scrolled 100 px and the list sits 50 px down the page: row top 30 (viewport) is 30 - 50 = -20 into the list.
+    expect(bandScrollTarget([-60, 4, 68], [-4, 60, 124], 70, 0, 100)).toBe(168);
+    expect(bandScrollTarget([0], [56], 200, 0, 7)).toBe(7); // nothing covered: stay put
+  });
+  it('words the band and its accessible name exactly (Decided 2, 3)', () => {
+    expect(bandText(8)).toBe('⌄ 8 more');
+    expect(bandLabel(8)).toBe('8 more players below, scroll');
+  });
+  it('refuses a tap while a swap is pending or inside the guard window (Decided 3)', () => {
+    expect(bandTapAllowed(true, null, 10_000)).toBe(false);
+    expect(bandTapAllowed(false, 1000, 1499)).toBe(false);
+    expect(bandTapAllowed(false, 1000, 1500)).toBe(true);
+    expect(bandTapAllowed(false, null, 1)).toBe(true);
   });
 });

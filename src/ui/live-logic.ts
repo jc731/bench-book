@@ -379,6 +379,36 @@ export function swapGuarded(swapShownAt: number | null, now: number): boolean {
   return swapShownAt !== null && now - swapShownAt < SWAP_GUARD_MS;
 }
 
+// The "more" band (1.4)
+
+/** The band's height; the list's bottom padding equals it, so the last row scrolls clear (spec Decided 1, 4). */
+export const BAND_PX = 24;
+/** A row is "below" only when its bottom is more than this far under the band's top (spec Decided 2). */
+export const BAND_TOLERANCE_PX = 2;
+
+/** How many rows reach below the band's top (their bottoms, in the same coordinates as `bandTop`). */
+export function moreBelow(rowBottoms: number[], bandTop: number): number {
+  return rowBottoms.filter((b) => b > bandTop + BAND_TOLERANCE_PX).length;
+}
+
+/**
+ * The scrollTop that puts the first row the band covers at the list's top (spec Decided 3). Row boxes and
+ * `listTop` share one coordinate space (the viewport); `scrollTop` is the list's current one. With no
+ * covered row it returns `scrollTop`.
+ */
+export function bandScrollTarget(rowTops: number[], rowBottoms: number[], bandTop: number, listTop: number, scrollTop: number): number {
+  const i = rowBottoms.findIndex((b) => b > bandTop + BAND_TOLERANCE_PX);
+  return i < 0 ? scrollTop : scrollTop + rowTops[i] - listTop;
+}
+
+export const bandText = (n: number): string => `⌄ ${n} more`;
+export const bandLabel = (n: number): string => `${n} more players below, scroll`;
+
+/** A band tap does nothing while a swap is pending or inside SWAP_GUARD_MS of its drawing, so it cannot race the scroll to the top. */
+export function bandTapAllowed(swapPending: boolean, swapShownAt: number | null, now: number): boolean {
+  return !swapPending && !swapGuarded(swapShownAt, now);
+}
+
 /** Ids in the top `top` of `after` that were not in the top `top` of `before`. */
 export function movedUp(before: string[], after: string[], top: number): string[] {
   const was = new Set(before.slice(0, top));
