@@ -6,6 +6,16 @@ What might come next for Bench Book, and why. Nothing here has a date. An entry 
 The 1.0 checklist lives in `CLAUDE.md`; it is met, and 1.0.0 shipped on 2026-11-24. Anything not
 on that checklist goes to 1.x.
 
+## Follow up with the owner after the first game on 1.3
+
+Ask after the first game played on 1.3 (owner, 2026-11-30):
+
+- **Did the swap get seen?** 1.3 swaps 500 ms after the play, slides, then flashes for 1 s: all over
+  about 1.75 s after the tap. If moves are still missed, add a lasting marker on the moved-up row
+  (for example a small up-arrow until the next tap on that half). Held back until then.
+- **Did the 1.2 per-player table catch fouls?** The team-fouls-on-the-check item waits on this.
+- **The Usage CSV's new `quick_plays` column**: the first measured saving from the one-tap rows.
+
 ## The 1.3 batch (owner, 2026-11-30)
 
 Rulings from the owner's read of the backlog after 1.2.1, with two games that week to test on and
