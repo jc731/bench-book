@@ -3,8 +3,8 @@
 What might come next for Bench Book, and why. Nothing here has a date. An entry with a
 **Trigger** waits for that event before it is designed or built.
 
-The 1.0 checklist lives in `CLAUDE.md`; it is met, and 1.0.0 shipped on 2026-11-24. Anything not
-on that checklist goes to 1.x.
+The 1.0 checklist lives in `docs/releases/1.0-checklist.md`; it is met, and 1.0.0 shipped on
+2026-11-24. Anything not on that checklist goes to 1.x.
 
 ## Follow up with the owner after the first game on 1.3
 
@@ -206,7 +206,7 @@ Kept for the record of what was asked and what shipped.
 - **Timeout clock: buzz and auto-close** (owner, 2026-11-24). Done in 1.0.1: a buzz at the
   warning point and at 0, and the clock closes 10 s after 0. Android only: iPhone has no
   Vibration API for web apps, and the owner wants no beep instead (2026-11-24).
-- **For 1.0 (the checklist in `CLAUDE.md`):**
+- **For 1.0 (the checklist in `docs/releases/1.0-checklist.md`):**
   - ~~Opponent team stats on the live screen: their fouls (and so our bonus), their timeouts,
     their points by player number.~~ Done in 0.8: both teams on one screen, by number, in both
     CSVs and in the quarter check.

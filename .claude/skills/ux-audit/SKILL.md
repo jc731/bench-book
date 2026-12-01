@@ -118,8 +118,9 @@ persona's game is in that browser's storage). Do not navigate away from the app 
    source, use any files the persona itself downloaded (under `.playwright-mcp/`, or at
    the path its tool results reported) and compare those in item 3. If there are none,
    the report has no export comparison, and says so in the summary.
-2. Download both CSV files. The tool result says where each was saved (under
-   `.playwright-mcp/`). Read them.
+2. Download both CSV files, the Book CSV and the Plays CSV (names included: leave **Leave
+   names out** unticked; the Usage CSV is not compared). The tool result says where each
+   was saved (under `.playwright-mcp/`). Read them.
 3. Compare them with `## Expected end state` in `docs/ux-audit/scenario.md`: the score per
    quarter, each player's points and fouls (and the other columns given), team fouls,
    timeouts used and the check results. **Each difference is a `wrong entry` finding**,
