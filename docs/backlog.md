@@ -20,6 +20,26 @@ Ask after the first game played on 1.3 (owner, 2026-11-30):
 - **Team fouls on the quarter check (not built).** Trigger: a missed foul that gets past the 1.2
   per-player table at a game (spec §7).
 
+## From the 2026-12-01 games (owner)
+
+Two games, both scored on 1.1.1 although 1.3.1 had been live since 2026-11-30, so the 1.3
+follow-up above still waits for a game on 1.3 or later. Usage CSVs: 187 taps, 89 plays, 7 undos,
+2.10 taps per play (a 41-43 game); 92 taps, 48 plays, 2 undos, 1.92 (a 12-54 game). No subs, edits,
+deletes or late adds in either. On the same version the 2026-11-24 games ran 2.50 and 2.53.
+
+- **Earlier quarters' scores at a glance, mid-game** (owner, 2026-12-01, "nothing major"). The
+  case: in Q4, looking up the other team's score for Q2. The owner's idea: a change to the Running
+  score page so it shows the book's items, not only the grid. Today the Book's Players tab has a
+  Score row with both teams' score after each quarter, and the Running score grid marks where each
+  quarter ended for our team only. Trigger: the owner looks for an earlier quarter's score again at
+  a game on 1.3 or later and the Score row does not answer it.
+- **The phone stayed on 1.1.1 through two trips past Setup (not built, cause not confirmed).** The
+  update offer shows only on Setup, and only once the browser has found the new worker; the app
+  asks for it once per page load, so an installed app left open for days may never ask. The owner
+  will watch for the update button when starting the next game (2026-12-01). Trigger: Setup shows
+  no update button while the live site is ahead of the phone; then check for an update whenever
+  the app comes back to the foreground.
+
 ## The 1.3 batch (owner, 2026-11-30)
 
 Rulings from the owner's read of the backlog after 1.2.1, with two games that week to test on and
