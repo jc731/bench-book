@@ -90,6 +90,8 @@ async function countTaps(page: Page) {
 }
 
 test('bonus game: 31–29 with foul-outs, bench techs and every timeout', async ({ page }) => {
+  // A whole scripted game: about 15 s alone, past the default 30 s when the suite shares a busy machine.
+  test.setTimeout(90_000);
   const app = ui(page);
   const taps = await countTaps(page);
   const cost: [string, number][] = [];

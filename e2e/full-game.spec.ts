@@ -108,6 +108,8 @@ import { expectNoOverflow, OPPONENT, TEAM, ui } from './fixture';
 const Q3_NOTE = 'Book shows 7, could not find the other 2';
 
 test('full game: every number on screen and in both CSVs', async ({ page }) => {
+  // A whole scripted game: about 15 s alone, past the default 30 s when the suite shares a busy machine.
+  test.setTimeout(90_000);
   const app = ui(page);
   const FULL_TIMEOUTS = { full: 3, thirty: 2 };
 
