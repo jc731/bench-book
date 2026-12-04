@@ -26,7 +26,9 @@ The product is built in phases, called **Phase 1/2/3**. Version numbers follow t
   entry a `- ` bullet. A release script parses them. `CHANGELOG.md` follows Keep a Changelog.
 - When a batch is done, release with `pnpm release <patch|minor|major>`. Never hand-edit
   `version` in `package.json`. Minor for a batch of fixes or features, patch for a single bug
-  fix, major only when the owner declares a phase milestone.
+  fix, major only when the owner declares a phase milestone. An experimental feature (an
+  opt-in setting, off by default) ships as a patch; moving it out of experimental, on by
+  default or no longer a setting, is a minor (owner, 2026-12-04).
 - `pnpm release` refuses unless it is on `master` with a clean tree, then runs `pnpm check`, the
   e2e suite and `pnpm howto:shots` before it bumps, moves the Unreleased bullets, commits and
   tags. It never pushes. Pushing deploys to Netlify, so do not push without the owner's
