@@ -20,6 +20,38 @@ Ask after the first game played on 1.3 (owner, 2026-11-30):
 - **Team fouls on the quarter check (not built).** Trigger: a missed foul that gets past the 1.2
   per-player table at a game (spec §7).
 
+**Answers from the first game on 1.4.0 (2026-12-03):**
+
+- The swap was seen: "auto scroll/sub was lovely" (owner). No marker needed.
+- `quick_plays`: 30 of 45 plays were one-tap. 110 taps, 2.44 taps per play, 2 undos, 2 subs.
+- Undos were 2, under the trigger of about 5, so undo-cause logging stays unbuilt.
+- The per-player table is unanswered: Q4 was never checked (the Book marks `18*`). The missed fouls
+  in this game (see "Free throws with no foul" below) were not caught by any check.
+
+## From the 2026-12-03 game (owner)
+
+An 18-51 loss on 1.4.0, the opponent with about 22 players.
+
+- **The roster cap: 15 a team** (the owner remembered it as 18). It dates from the first design
+  (2026-11-10, "up to 15 players"), which gives no reason. The likely one is the paper book's player
+  lines; later layout tests were then built at 15. Rows have scrolled inside their half since 0.9,
+  so the screen no longer needs it. At this game the opponent's extra players went to No number
+  (5 points in Q4). Owner: not a big deal, asked why. To raise it: lift `MAX_PLAYERS`, add a
+  long-roster case to the layout test, and check the Book CSV with that many rows.
+- **Free throws with no foul: a light check** (owner). A free throw for a team says the other team
+  fouled, and the foul is easy to forget. At this game Home shot 8 free throws on 4 trips and the
+  Away side was charged 1 foul all game, so at least 3 fouls are missing, along with the team-foul
+  count and bonus that follow from them. The owner likely left them out because the fouls were not
+  the official score. Shape to design: when a free throw is recorded with no foul by the other team
+  shortly before it, a quiet prompt to add one (to a player, or No number). Ties to "nudges" under
+  After 1.0. Measured: 3 or more missed fouls in one game.
+- **Saved teams** (owner, not high priority). Keep rosters on the phone by a name the scorer picks
+  (5th/6th, 7th, 8th; JV, Varsity) for our side, and each opponent by name, so Setup can pick a
+  past team and edit it. Today only our last roster is remembered. The owner noted that it could
+  later allow stats over time for players who play on several teams. Open questions for the
+  design: how a player on two teams is recognized as one person (name, number, or a link the
+  scorer makes), and where game history lives (the app keeps one game today).
+
 ## From the 2026-12-01 games (owner)
 
 Two games, both scored on 1.1.1 although 1.3.1 had been live since 2026-11-30, so the 1.3
@@ -38,7 +70,7 @@ deletes or late adds in either. On the same version the 2026-11-24 games ran 2.5
   asks for it once per page load, so an installed app left open for days may never ask. The owner
   will watch for the update button when starting the next game (2026-12-01). Trigger: Setup shows
   no update button while the live site is ahead of the phone; then check for an update whenever
-  the app comes back to the foreground.
+  the app comes back to the foreground. The 2026-12-03 game ran 1.4.0, so the update came through.
 
 ## The 1.3 batch (owner, 2026-11-30)
 
@@ -159,6 +191,9 @@ with room for the 1.1 one-tap buttons. Everything about subs nests here (owner, 
   to prove optional: the 2026-11-23 game recorded none. A customization setting, next to "Our team
   on the left", choosing between the activity swap and a fixed number order. Waits behind 1.3
   item 2, the instant swap, which may settle it.
+  Owner, 2026-12-04, after the first game on 1.4: keep the swap (it worked) and order the rows
+  below the top five by plays, most first, with ties by jersey number. Open question: whether
+  "plays" counts every play or only points and fouls.
 - **Maybe: nudges when something happens**, e.g. a foul while the other team is in the bonus
   suggests free throws for the fouled team. Only as a way to make things better, not a rule engine.
 - Cross-scorer check at halftime and end of game: compare what you recorded with the other
