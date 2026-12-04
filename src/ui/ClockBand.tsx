@@ -32,7 +32,7 @@ export function ClockBand({ clock, setClock, class: cls = '' }: { clock: Clock; 
       >
         {running ? 'Pause' : 'Start'}
       </button>
-      <button type="button" class={`${btn} border border-slate-500`} onClick={() => setClock(resetClock(clock))}>
+      <button type="button" class={`${btn} border border-slate-500`} onClick={() => setClock(resetClock(clock, Date.now()))}>
         Reset
       </button>
       <button type="button" class={`${btn} border border-slate-500 text-xl`} aria-label="Close clock" onClick={() => setClock(null)}>

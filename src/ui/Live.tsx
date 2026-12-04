@@ -226,7 +226,7 @@ export function Live({ store }: { store: GameStore }) {
   /** D16: with the experiment on, a timeout from Live (a button or Take anyway) opens its clock. Undo leaves it (D21). */
   const takeTimeout = (side: Side, kind: TimeoutKind) => {
     add({ type: 'TIMEOUT', timeoutKind: kind, ...sided(side) }, timeoutLabel(kind, sideName(game, side)));
-    if (loadPrefs(store.storage, store.keys).timeoutClock) store.setClock(newClock(kind));
+    if (loadPrefs(store.storage, store.keys).timeoutClock) store.setClock(newClock(kind, Date.now()));
   };
   // A timeout with none left asks first; the count shown never drops below 0.
   const timeout = (side: Side, kind: TimeoutKind) => {

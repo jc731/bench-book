@@ -14,14 +14,16 @@ export interface Clock {
   totalMs: number;
   endsAt: number | null;
   leftMs: number;
+  /** The last tap on it: the timeout that opened it, Start, Pause or Reset (idle close, 2026-12-04). */
+  touchedAt: number;
 }
 
 export type ClockPhase = 'ready' | 'running' | 'paused' | 'warn' | 'time';
 
 /** D16: 60 s for a full or OT timeout, 30 s for a 30. D17: not running. */
-export function newClock(kind: TimeoutKind): Clock {
+export function newClock(kind: TimeoutKind, now: number): Clock {
   const totalMs = kind === 'thirty' ? 30_000 : 60_000;
-  return { kind, totalMs, endsAt: null, leftMs: totalMs };
+  return { kind, totalMs, endsAt: null, leftMs: totalMs, touchedAt: now };
 }
 
 export function clockLeftMs(c: Clock, now: number): number {
@@ -29,15 +31,15 @@ export function clockLeftMs(c: Clock, now: number): number {
 }
 
 export function startClock(c: Clock, now: number): Clock {
-  return c.endsAt === null ? { ...c, endsAt: now + clockLeftMs(c, now) } : c;
+  return c.endsAt === null ? { ...c, endsAt: now + clockLeftMs(c, now), touchedAt: now } : c;
 }
 
 export function pauseClock(c: Clock, now: number): Clock {
-  return c.endsAt === null ? c : { ...c, endsAt: null, leftMs: clockLeftMs(c, now) };
+  return c.endsAt === null ? c : { ...c, endsAt: null, leftMs: clockLeftMs(c, now), touchedAt: now };
 }
 
-export function resetClock(c: Clock): Clock {
-  return { ...c, endsAt: null, leftMs: c.totalMs };
+export function resetClock(c: Clock, now: number): Clock {
+  return { ...c, endsAt: null, leftMs: c.totalMs, touchedAt: now };
 }
 
 export function clockPhase(c: Clock, now: number): ClockPhase {
@@ -81,7 +83,14 @@ export function alertBetween(c: Clock, before: number, now: number): ClockAlert 
   return a > warnAt && b <= warnAt ? 'warn' : null;
 }
 
-/** A clock that ran out closes CLOSE_AFTER_MS later. A paused or reset one never closes by itself. */
+/**
+ * A clock left open and not running (never started, paused or reset) closes this long after the last tap
+ * on it, so it stops covering the feedback line (owner, 2026-12-04: "2 minute auto close after tap").
+ */
+export const IDLE_CLOSE_MS = 120_000;
+
+/** A clock that ran out closes CLOSE_AFTER_MS later; one not running closes IDLE_CLOSE_MS after its last tap. */
 export function closeDue(c: Clock, now: number): boolean {
-  return c.endsAt !== null && now >= c.endsAt + CLOSE_AFTER_MS;
+  if (c.endsAt !== null) return now >= c.endsAt + CLOSE_AFTER_MS;
+  return now >= c.touchedAt + IDLE_CLOSE_MS;
 }

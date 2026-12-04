@@ -191,3 +191,26 @@ test('a running 30 buzzes at 15 s left and at 0, then closes itself 10 s after 0
   await expect(page.getByTestId('feedback-text')).toHaveText('Home timeout (30s)');
   expect(await buzzes()).toBe(2);
 });
+
+// Owner, 2026-12-04: a clock left open and not running hid the feedback line until closed by hand. It now
+// closes 2 minutes after the last tap on it (IDLE_CLOSE_MS), counted from Pause when paused.
+test('a clock never started, or paused, closes itself 2 minutes after the last tap (owner, 2026-12-04)', async ({ page }) => {
+  const app = await startGame(page);
+  await turnClockOn(page);
+
+  await app.timeout('Full'); // never started
+  await page.clock.runFor(119_000);
+  await expect(band(page)).toHaveCount(1);
+  await page.clock.runFor(1_500);
+  await expect(band(page)).toHaveCount(0);
+  await expect(page.getByTestId('feedback-text')).toHaveText('Home timeout (Full)');
+
+  await app.timeout('30s');
+  await band(page).getByRole('button', exact('Start')).click();
+  await page.clock.runFor(10_000);
+  await band(page).getByRole('button', exact('Pause')).click(); // the 2 minutes count from here
+  await page.clock.runFor(119_000);
+  await expect(band(page)).toHaveCount(1);
+  await page.clock.runFor(1_500);
+  await expect(band(page)).toHaveCount(0);
+});
