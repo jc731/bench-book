@@ -5,6 +5,8 @@ All notable changes to Bench Book are listed here, in the
 
 ## [Unreleased]
 
+- A team's roster has no size limit (was 15), in Setup, Edit teams and when a new number is added mid-game.
+
 ## [1.4.0] - 2026-12-01
 
 - Escape closes a sheet even when pressed the moment it opens.

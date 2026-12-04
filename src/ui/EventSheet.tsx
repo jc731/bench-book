@@ -152,7 +152,7 @@ export function EventSheet({ player, title, toast, onPlay, onUndo, onRedo, onClo
 interface WhoseProps {
   /** The play waiting for a number, as its no-number toast reads: `Away +2`. */
   play: string;
-  /** Credits the number; returns an error to show (`At most 15 players.`), or null when done. */
+  /** Credits the number; returns an error to show (`Duplicate number: #4.`), or null when done. */
   onSave: (number: string) => string | null;
   onNoNumber: () => void;
   onStopAsking: () => void;

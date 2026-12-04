@@ -1567,17 +1567,20 @@ test('+ Play, then a new number: the player joins that team and takes the play; 
   await expect(cards(page, 'Away', '41')).toHaveAccessibleName('#41, 2 points, 0 fouls, more plays');
 });
 
-test('Whose number? keeps a team to 15 players, and closing it records nothing', async ({ page }) => {
+// Was 'keeps a team to 15 players': the cap was dropped (owner, 2026-12-04), so a 16th number is credited.
+test('Whose number? adds a 16th player, and closing it records nothing', async ({ page }) => {
   await twoTeamGame(page, { theirs: 15 });
   const dialog = page.getByRole('dialog');
   await plusPlayAsk(page, 'Away', '+2');
   await dialog.getByLabel('Number', { exact: true }).fill('99');
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(dialog.getByRole('alert')).toHaveText('At most 15 players.');
-  await expect(cards(page, 'Away', '99')).toHaveCount(0);
+  await expect(dialog).toHaveCount(0);
+  await expect(cards(page, 'Away', '99')).toHaveCount(1);
+  await expect(page.getByLabel('Score Home 0, Away 2', { exact: true })).toBeVisible();
+  await plusPlayAsk(page, 'Away', '+2');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByLabel('Score Home 0, Away 0', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Score Home 0, Away 2', { exact: true })).toBeVisible();
 });
 
 test('+ Play, No number: their score and team fouls only, no player', async ({ page }) => {

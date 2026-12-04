@@ -320,13 +320,31 @@ test('without reduced motion the swap scrolls smoothly (spec: smooth unless redu
   expect(await scrollBehaviors(page)).toEqual(['smooth']);
 });
 
-for (const n of [10, 15]) {
+// 20: the roster cap was dropped (owner, 2026-12-04); a long roster still keeps the controls in view.
+for (const n of [10, 15, 20]) {
   test(`${n} players a side: controls in view, nothing scrolls sideways (inv. 6)`, async ({ page }) => {
     const app = await setup(page, n, n);
     await app.expectControlsInView();
     expect(await page.evaluate(() => [innerWidth, innerHeight])).toEqual([390, 664]); // the spec's viewport
   });
 }
+
+test('20 players a side: the last row records, and the Book CSV has all 20 rows a side', async ({ page }) => {
+  const app = await setup(page, 20, 20);
+  // The last row of each half (#29 Home, #49 Away; setup numbers from 10 and 30) is reached by scrolling.
+  await app.quick2('Home', '29').click();
+  await app.quick2('Away', '49').click();
+  await expect(page.getByLabel('Score Home 2, Away 2', { exact: true })).toBeVisible();
+  await app.openEnd();
+  const rows = await downloadCsv(page, app.exportButton('Book CSV'));
+  const players = (n: number) => rows.filter((r) => r[2] === `#${n}`);
+  for (let i = 0; i < 20; i++) {
+    expect(players(10 + i)).toHaveLength(1);
+    expect(players(30 + i)).toHaveLength(1);
+  }
+  expect(players(29)[0].at(-1)).toBe('2'); // TP: the one +2
+  expect(players(49)[0].at(-1)).toBe('2');
+});
 
 test('no opponent roster: Away has no rows and its controls are in view (inv. 6)', async ({ page }) => {
   const app = await startSeven(page);

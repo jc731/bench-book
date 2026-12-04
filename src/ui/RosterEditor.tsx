@@ -1,5 +1,4 @@
 import type { Player } from '../core/types';
-import { MAX_PLAYERS } from './roster';
 
 const input =
   'min-h-11 w-full rounded-lg border border-slate-600 bg-slate-800 px-3 text-base text-white placeholder:text-slate-400 focus:border-sky-400 focus:outline-none';
@@ -34,7 +33,7 @@ export function RosterEditor({
   return (
     <section class="mb-4">
       <h2 class="mb-2 text-lg font-semibold">
-        {label} <span class="text-sm font-normal text-slate-300">({players.length}/{MAX_PLAYERS})</span>
+        {label} <span class="text-sm font-normal text-slate-300">({players.length})</span>
       </h2>
       <div class="flex flex-col gap-2">
         {players.map((p, i) => {
@@ -82,7 +81,6 @@ export function RosterEditor({
         <button
           type="button"
           class={secondary}
-          disabled={players.length >= MAX_PLAYERS}
           onClick={() => onChange([...players, blankPlayer()])}
         >
           {addLabel}

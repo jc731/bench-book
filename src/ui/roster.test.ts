@@ -12,9 +12,9 @@ describe('validateRoster', () => {
   it('rejects 1 and " 1 " as duplicates', () => {
     expect(validateRoster([P('1', 1), P(' 1 ', 2)])).toEqual(['Duplicate number: #1.']);
   });
-  it('allows 15 players but rejects 16', () => {
-    expect(validateRoster(many(15))).toEqual([]);
-    expect(validateRoster(many(16))).toEqual(['At most 15 players.']);
+  // The 15-player cap was dropped on 2026-12-04 (owner): an opponent brought about 22. No limit replaces it.
+  it('allows a roster of 25', () => {
+    expect(validateRoster(many(25))).toEqual([]);
   });
   it('rejects blank and whitespace-only numbers', () => {
     expect(validateRoster([P('', 1)])).toEqual(['Every player needs a jersey number.']);

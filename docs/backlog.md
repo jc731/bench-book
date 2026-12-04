@@ -17,6 +17,10 @@ Ask after the first game played on 1.3 (owner, 2026-11-30):
 - **The Usage CSV's new `quick_plays` column**: the first measured saving from the one-tap rows.
 - **Logging the cause of undos (not built).** Trigger: undos stay at about 5 a game after the 1.3
   swap change; then log what each undo reversed (spec §2).
+  The pattern to look for (owner, 2026-12-04): a play undone and re-entered with the same number on
+  the other team (`#11` Away undone, `#11` Home added), or a near number (`#1` for `#11`), when both
+  teams have a player with that number or the tap came before the number was read. The Plays CSV
+  drops undone plays, so this needs the undo log; most undos are plain slips (owner).
 - **Team fouls on the quarter check (not built).** Trigger: a missed foul that gets past the 1.2
   per-player table at a game (spec §7).
 
@@ -32,12 +36,11 @@ Ask after the first game played on 1.3 (owner, 2026-11-30):
 
 An 18-51 loss on 1.4.0, the opponent with about 22 players.
 
-- **The roster cap: 15 a team** (the owner remembered it as 18). It dates from the first design
-  (2026-11-10, "up to 15 players"), which gives no reason. The likely one is the paper book's player
-  lines; later layout tests were then built at 15. Rows have scrolled inside their half since 0.9,
-  so the screen no longer needs it. At this game the opponent's extra players went to No number
-  (5 points in Q4). Owner: not a big deal, asked why. To raise it: lift `MAX_PLAYERS`, add a
-  long-roster case to the layout test, and check the Book CSV with that many rows.
+- **The roster cap: 15 a team** (the owner remembered it as 18). It came from the paper book's
+  player lines (owner) and was set in the first design (2026-11-10). The opponent's extra players
+  went to No number (5 points in Q4). Dropped with no limit in its place (owner, 2026-12-04):
+  rows have scrolled inside their half since 0.9, and a test covers 20 a side on screen and in the
+  Book CSV.
 - **Free throws with no foul: a light check** (owner). A free throw for a team says the other team
   fouled, and the foul is easy to forget. At this game Home shot 8 free throws on 4 trips and the
   Away side was charged 1 foul all game, so at least 3 fouls are missing, along with the team-foul
