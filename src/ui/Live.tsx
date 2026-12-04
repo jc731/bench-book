@@ -22,6 +22,7 @@ import { validateRoster } from './roster';
 import { QUARTER_CHECK_TEXT, checkAfterEnd, latestFinishedPeriod, notExportedText, quarterChecksAvailable } from './reconcile-logic';
 import { StatusStrip } from './StatusStrip';
 import { TeamHalf } from './TeamHalf';
+import { teamColor } from './team-colors';
 import { demoActive, resetDemo } from './demo';
 import { getStorage, type GameStore } from './store';
 
@@ -266,7 +267,8 @@ export function Live({ store }: { store: GameStore }) {
   // Home light and Away dark, always. Home sits on the left unless "Our team on the left" is on
   // (Experiments), which puts ours there whether Home or Away; the strip follows the halves.
   const home = homeSide(game);
-  const [left, right] = sideOrder(game, loadPrefs(store.storage, store.keys).usLeft);
+  const prefs = loadPrefs(store.storage, store.keys);
+  const [left, right] = sideOrder(game, prefs.usLeft);
   const total = (side: Side) => (side === 'us' ? d.usTotal : oppTotal(game));
   // A team shoots when the other team is in the bonus: our fouls put them there, theirs put us there.
   const shoots = (side: Side) => (side === 'us' ? d.usInBonus(period) : d.oppInBonus(period));
@@ -288,6 +290,8 @@ export function Live({ store }: { store: GameStore }) {
             name={halfName(game, side)}
             tone={side === home ? 'light' : 'dark'}
             isUs={side === 'us'}
+            teamColor={teamColor(side === 'us' ? prefs.usColor : prefs.themColor)}
+            edge={side === left ? 'left' : 'right'}
             roster={rosterOf(game, side)}
             team={teamOf(side)}
             lineup={lineup(game, side)}

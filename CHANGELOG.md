@@ -5,6 +5,7 @@ All notable changes to Bench Book are listed here, in the
 
 ## [Unreleased]
 
+- Team colors (Experiments): pick our color and theirs from 12 (red, maroon, orange, gold, green, teal, royal blue, navy, purple, pink, black, silver). The color fills the top of that team's half and a stripe down its outer edge; the players' rows keep their usual colors, so red still means out and amber caution. Off (None) by default.
 - Timeout clock (Experiments): a clock that isn't running (never started, paused or reset) closes itself 2 minutes after your last tap on it, so it no longer hides the feedback line until closed by hand. A running clock still closes 10 seconds after 0.
 ## [1.5.0] - 2026-12-04
 

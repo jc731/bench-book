@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { textOn, type TeamColor } from './team-colors';
 import type { TeamDerived } from '../core/derive';
 import type { Lineup } from '../core/lineup';
 import { isOvertime } from '../core/periods';
@@ -16,6 +17,10 @@ interface Props {
   tone: 'light' | 'dark';
   /** Our team's half carries the US tag. */
   isUs: boolean;
+  /** Team colors experiment (1.5.1): fills the header and a stripe on the half's outer edge; null for none. */
+  teamColor?: TeamColor | null;
+  /** Which side of the screen the half is on, so the stripe sits on its outer edge. */
+  edge?: 'left' | 'right';
   roster: Player[];
   team: TeamDerived;
   /** Who is on the floor, and the row order (it changes at a sub and at an activity swap). */
@@ -127,7 +132,7 @@ const TONE = {
  * when the play was entered on this half (`scrollOnSwap`; never after Undo or Redo), a hidden status
  * line names who moved up, and the +2 and Foul of the rows that moved ignore taps for SWAP_GUARD_MS.
  */
-export function TeamHalf({ side, name, tone, isUs, roster, team, lineup, settleKey, scrollOnSwap, period, onPick, onQuick, onTeamPlay, onBench, onSub, onTimeout }: Props) {
+export function TeamHalf({ side, name, tone, isUs, teamColor = null, edge = 'left', roster, team, lineup, settleKey, scrollOnSwap, period, onPick, onQuick, onTeamPlay, onBench, onSub, onTimeout }: Props) {
   const t = TONE[tone];
   const fouls = team.teamFoulsForBonus(period);
   const kinds: TimeoutKind[] = isOvertime(period) ? ['full', 'thirty', 'ot'] : ['full', 'thirty'];
@@ -328,8 +333,21 @@ export function TeamHalf({ side, name, tone, isUs, roster, team, lineup, settleK
   };
 
   return (
-    <section role="region" aria-label={side} class={`flex min-h-0 flex-col overflow-hidden ${t.half}`}>
-      <div class={`flex h-7 shrink-0 items-center justify-between gap-1 px-2 ${t.half}`}>
+    <section
+      role="region"
+      aria-label={side}
+      class={`flex min-h-0 flex-col overflow-hidden ${t.half}`}
+      style={teamColor ? { [edge === 'left' ? 'borderLeft' : 'borderRight']: `6px solid ${teamColor.hex}` } : undefined}
+      data-team-color={teamColor?.id}
+    >
+      {/* With a team color the header takes it, with white or near-black text (team-colors.ts); its sub-labels
+          and US tag take that text color, and amber team fouls become a dark pill with amber text and edge, which reads on any swatch (an amber
+          fill disappeared into a gold or orange header). */}
+      <div
+        class={`flex h-7 shrink-0 items-center justify-between gap-1 px-2 ${teamColor ? '' : t.half}`}
+        style={teamColor ? { backgroundColor: teamColor.hex, color: textOn(teamColor.hex) } : undefined}
+        data-testid="half-header"
+      >
         {/* A typed name shows under a small Home/Away tag (audit 0.11.0 F3): two lines, 10 + 16 px, in the
             same 28 px row with 1 px to spare above and below, so the rows never move. The name truncates; the tags and Team fouls never shrink. */}
         <span class="flex min-w-0 items-center gap-1" data-testid="half-title">
@@ -337,13 +355,19 @@ export function TeamHalf({ side, name, tone, isUs, roster, team, lineup, settleK
             <span class="shrink-0 text-sm font-bold">{side}</span>
           ) : (
             <span class="flex min-w-0 flex-col">
-              <span class={`text-[10px] leading-[10px] font-semibold ${t.name}`}>{side}</span>
+              <span class={`text-[10px] leading-[10px] font-semibold ${teamColor ? '' : t.name}`}>{side}</span>
               <span class="truncate text-sm leading-4 font-bold">{name}</span>
             </span>
           )}
-          {isUs && <span class={`shrink-0 rounded border px-1 text-[10px] leading-4 font-bold ${t.tag}`}>US</span>}
+          {isUs && <span class={`shrink-0 rounded border px-1 text-[10px] leading-4 font-bold ${teamColor ? 'border-current' : t.tag}`}>US</span>}
         </span>
-        <span class={`shrink-0 whitespace-nowrap text-xs font-semibold ${teamFoulsWarn(fouls) ? t.foulsWarn : ''}`}>Team fouls {fouls}</span>
+        <span
+          class={`shrink-0 whitespace-nowrap text-xs font-semibold ${
+            teamFoulsWarn(fouls) ? (teamColor ? 'rounded border border-amber-300 bg-slate-950 px-1 text-amber-300' : t.foulsWarn) : ''
+          }`}
+        >
+          Team fouls {fouls}
+        </span>
       </div>
       <div role="status" class="sr-only" data-testid="swap-status">{swapText}</div>
       <div class="flex min-h-0 flex-1 flex-col gap-1.5 px-1 pb-1.5">
