@@ -881,6 +881,9 @@ async function seedSubs(page: Page, subs: { side: 'us' | 'them'; ins: number[]; 
     localStorage.setItem('benchbook:game', JSON.stringify(g));
   }, subs);
   await page.reload();
+  // Callers read the rows with evaluateAll, which does not wait: under load it ran before the app rendered
+  // and read no rows ("12 players" failed 3 times on 2026-12-04, "4 on"). Wait for the rows first.
+  await expect(page.getByRole('group').first()).toBeVisible();
 }
 
 /** The alpha (0-255) of an element's own background fill. */
