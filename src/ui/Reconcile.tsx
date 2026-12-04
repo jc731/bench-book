@@ -1,4 +1,4 @@
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { derive, oppPointsRecorded } from '../core/derive';
 import { periodLabel, spanLabel } from '../core/periods';
 import { checkPeriod, saveReconcile, totalProblem } from '../core/reconcile';
@@ -44,7 +44,7 @@ export function StatusChip({ store, period }: { store: GameStore; period: number
 
 
 export function Reconcile({ store }: { store: GameStore }) {
-  const { game, openReconcile, reconcilePeriod, reconcileReturn, update, quiet, undo, redo, toast, setView } = store;
+  const { game, openReconcile, reconcilePeriod, reconcileReturn, reconcileGuardUntil, update, quiet, undo, redo, toast, setView } = store;
   const period = reconcilePeriod ?? 1;
   const [usText, setUsText] = useState('');
   const [oppText, setOppText] = useState('');
@@ -134,7 +134,19 @@ export function Reconcile({ store }: { store: GameStore }) {
     if (type !== 'FTM' && type !== 'FTX') closeAdd();
   };
   const closeAdd = () => { setAddStep('closed'); setAddPlayer(null); setAddSide('us'); };
+  // Opened by End game: a second tap on the End sheet's spot does not leave the check (store). `cooling`
+  // shows it, as Live's End guard does: Later and Save are disabled until it passes.
+  const guarded = () => Date.now() < reconcileGuardUntil;
+  const [cooling, setCooling] = useState(guarded);
+  useEffect(() => {
+    const left = reconcileGuardUntil - Date.now();
+    if (left <= 0) { setCooling(false); return; }
+    setCooling(true);
+    const t = setTimeout(() => setCooling(false), left);
+    return () => clearTimeout(t);
+  }, [reconcileGuardUntil]);
   const saveAndClose = () => {
+    if (guarded()) return;
     if (save()) setView(reconcileReturn);
   };
   // Later keeps what was typed as a draft (not a check); with every field blank it keeps nothing.
@@ -143,6 +155,7 @@ export function Reconcile({ store }: { store: GameStore }) {
     quiet((g, now) => setCheckDraft(g, period, draft, now));
   };
   const later = () => {
+    if (guarded()) return;
     keepDraft();
     setView(reconcileReturn);
   };
@@ -319,10 +332,10 @@ export function Reconcile({ store }: { store: GameStore }) {
         <FeedbackLine line={feedbackLine(null, null, toast)} class="fixed inset-x-0 bottom-16 z-10 border-t border-slate-600" onUndo={undo} onRedo={redo} />
       )}
       <div class="fixed inset-x-0 bottom-0 z-10 flex gap-2 border-t border-slate-700 bg-slate-950 p-2">
-        <button type="button" class="min-h-12 flex-1 rounded-lg border border-slate-400 font-semibold" onClick={later}>
+        <button type="button" class="min-h-12 flex-1 rounded-lg border border-slate-400 font-semibold disabled:opacity-40" disabled={cooling} onClick={later}>
           Later
         </button>
-        <button type="button" class="min-h-12 flex-1 rounded-lg bg-white font-semibold text-slate-900 disabled:opacity-40" disabled={blocked} onClick={saveAndClose}>
+        <button type="button" class="min-h-12 flex-1 rounded-lg bg-white font-semibold text-slate-900 disabled:opacity-40" disabled={blocked || cooling} onClick={saveAndClose}>
           Save
         </button>
       </div>

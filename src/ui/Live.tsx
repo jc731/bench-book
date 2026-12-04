@@ -19,7 +19,7 @@ import {
   ROW_TIP, isDoubleTap, quickAction, quickKey, type QuickPlay, type QuickTap,
 } from './live-logic';
 import { validateRoster } from './roster';
-import { QUARTER_CHECK_TEXT, latestFinishedPeriod, notExportedText, quarterChecksAvailable } from './reconcile-logic';
+import { QUARTER_CHECK_TEXT, checkAfterEnd, latestFinishedPeriod, notExportedText, quarterChecksAvailable } from './reconcile-logic';
 import { StatusStrip } from './StatusStrip';
 import { TeamHalf } from './TeamHalf';
 import { demoActive, resetDemo } from './demo';
@@ -242,10 +242,13 @@ export function Live({ store }: { store: GameStore }) {
     update((g, now) => endPeriod(g, now), endPeriodLabel(period));
     setSheet(null);
   });
+  // The period's check when it is not done (Later and Save go on to Final), else Final itself.
   const doEndGame = () => endTap(() => {
     update((g, now) => (g.endedAt ? g : endGame(g, now)), 'End game');
     setSheet(null);
-    setView('end');
+    const p = checkAfterEnd(game);
+    if (p === null) setView('end');
+    else openReconcile(p, 'end', true);
   });
   const startOt = () => endTap(() => {
     update((g, now) => startOvertime(g, now), 'Start overtime');

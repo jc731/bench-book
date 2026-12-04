@@ -78,7 +78,7 @@ export const HOWTO_SECTIONS: HowtoSection[] = [
     id: 'overtime',
     title: 'Overtime and end of game',
     body: [
-      'End Q4 offers Start overtime or End game. To stop sooner, tap ⋯ (the three-dot button), then Final / export, then End game early.',
+      'End Q4 offers Start overtime or End game. End game opens the Q4 check, so it gets checked like the other quarters; Later skips it to Final, where the quarters still not checked are listed first. To stop sooner, tap ⋯ (the three-dot button), then Final / export, then End game early.',
       'Reopen game on the Final screen puts an ended game back in play.',
     ],
   },

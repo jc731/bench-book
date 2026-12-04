@@ -230,7 +230,9 @@ test('Cell sheet: an add to an ended game keeps it ended and clears the export m
   await app.endPeriod('Q1');
   await app.endPeriod('Q2');
   await app.endPeriod('Q3');
-  await app.endPeriodThen('Q4', 'End game (no overtime)'); // opens Final
+  await app.endPeriodThen('Q4', 'End game (no overtime)'); // opens Check Q4 (2026-12-04); Later goes to Final
+  await app.expectCheckOpen('Q4');
+  await app.later();
   await app.exportButton('Book CSV').click();
   await app.exportButton('Plays CSV').click();
   await app.expectExportState(true, true);

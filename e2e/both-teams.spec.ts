@@ -310,6 +310,8 @@ test('both teams: a game by number with a halftime fix, a foul-out, a timeout at
     expect((await app.floorOf('Away')).sort()).toEqual(['10', '15', '21', '33', '4', '5']);
     await expect(app.subButton('Home')).toHaveText('Sub');
     await app.endPeriodThen('Q4', 'End game (no overtime)');
+    await app.expectCheckOpen('Q4'); // 2026-12-04, rule 1; this test exports with Q4 unchecked, so Later
+    await app.later();
     await app.expectFinalScore(22, 18);
     await expect(app.issue('Q4', 'pending')).toBeVisible();
     await expect(app.issues()).not.toContainText('Q2');

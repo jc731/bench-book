@@ -55,6 +55,15 @@ An 18-51 loss on 1.4.0, the opponent with about 22 players.
   design: how a player on two teams is recognized as one person (name, number, or a link the
   scorer makes), and where game history lives (the app keeps one game today).
 
+- **Color schemes** (owner, 2026-12-04, for fun). 8–10 color options, with light and dark
+  predefined. The owner expects the accessibility work to be the hard part: every scheme has to keep
+  the one-job colors apart (amber caution, red out, blue action, white main, green done;
+  `docs/colors.md`) and pass contrast, which `docs/colors.md` and the a11y checks would then need per
+  scheme. A first cut could be light and dark only.
+- **Q4 check: done in 1.5** (owner, 2026-12-04): End game opens the period's check; Final lists
+  unchecked quarters first. Design: `docs/superpowers/specs/2026-12-04-end-game-check-design.md`.
+  Trigger to revisit: a Book CSV exported with Q4 `pending` on 1.5 or later.
+
 ## From the 2026-12-01 games (owner)
 
 Two games, both scored on 1.1.1 although 1.3.1 had been live since 2026-11-30, so the 1.3

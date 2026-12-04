@@ -227,12 +227,15 @@ test('bonus game: 31–29 with foul-outs, bench techs and every timeout', async 
     await app.expectStrip({ us: 31, opp: 29, period: 'Q4', fouls: 5, bonus: true, timeouts: { full: 0, thirty: 0 } });
     await tally('Q4 plays (1 anyway + undo)');
     await app.endPeriodThen('Q4', 'End game (no overtime)');
-    await expect(page.getByTestId('final-us')).toHaveText(`${TEAM} 31`);
-    await expect(page.getByTestId('final-them')).toHaveText(`${opponent} 29`);
-    await app.reopen('Q4', 'pending');
+    // End game opens Q4's check (2026-12-04, rule 1; was Final, then the issue's Check): one tap fewer.
+    await app.expectCheckOpen('Q4');
     await app.fillCheck('Q4', 31, 29);
     await app.expectMatches();
     await app.saveCheck();
+    // Inv. 4: saved and matching, Final has no Q4 row.
+    await expect(page.getByTestId('final-us')).toHaveText(`${TEAM} 31`);
+    await expect(page.getByTestId('final-them')).toHaveText(`${opponent} 29`);
+    await expect(app.issues()).toHaveCount(0);
     await tally('End game + Q4 check');
   });
 

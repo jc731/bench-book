@@ -277,6 +277,8 @@ export function ui(page: Page, ours: Side = 'Home') {
       expect(page.getByTestId('compare')).toHaveText(`Book ${bookTotal} · App ${appTotal} — app is ${gap} short in ${label}`),
     saveCheck: () => page.getByRole('button', exact('Save')).click(),
     later: () => page.getByRole('button', exact('Later')).click(),
+    /** End game opens the ended period's check (2026-12-04 design, rule 1); its Later and Save wait out the End guard. */
+    expectCheckOpen: (label: string) => expect(page.getByRole('heading', exact(`Check ${label}`))).toBeVisible(),
     ourPoints: (label: string) => page.getByLabel(new RegExp(`Our game score after ${label}`)),
     /** Check a quarter from the Live banner (the caller saves). */
     async checkQuarter(label: string, us: number, opp: number, note?: string) {

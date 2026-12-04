@@ -4,7 +4,7 @@ import type { Game } from '../core/types';
 import { storageKeys } from '../core/keys';
 import { demoActive } from './demo';
 import { applyLabeled, applyRedo, applyUndo, applyUpdate, type GameState, type Updater } from './game-state';
-import type { Toast } from './live-logic';
+import { END_GUARD_MS, type Toast } from './live-logic';
 import { resumeText } from './log-logic';
 import { bumpUsage, pruneUsage, type UsageKind } from '../core/usage';
 import type { Clock } from './clock-logic';
@@ -56,6 +56,9 @@ export function useGameStore() {
   const [view, setView] = useState<View>(() => (state.current.game ? 'live' : 'setup'));
   const [reconcilePeriod, setReconcilePeriod] = useState<number | null>(null);
   const [reconcileReturn, setReconcileReturn] = useState<View>('live');
+  // Set when End game opens the check: its Later and Save sit where the End sheet's buttons were, so a
+  // second tap within END_GUARD_MS must not leave the check it was sent to.
+  const [reconcileGuardUntil, setReconcileGuardUntil] = useState(0);
   const [howtoReturn, setHowtoReturn] = useState<View>('live');
   // Opening on a saved game with plays says where it left off, once.
   const [toast, setToast] = useState<Toast | null>(() => {
@@ -158,10 +161,11 @@ export function useGameStore() {
     setView('setup');
   }, [storage, keys]);
 
-  /** Opens Reconcile for a period; Later and Save come back to `from`. */
-  const openReconcile = useCallback((period: number, from: View) => {
+  /** Opens Reconcile for a period; Later and Save come back to `from`. `guard`: opened by End game (see above). */
+  const openReconcile = useCallback((period: number, from: View, guard = false) => {
     setReconcilePeriod(period);
     setReconcileReturn(from);
+    setReconcileGuardUntil(guard ? Date.now() + END_GUARD_MS : 0);
     setView('reconcile');
   }, []);
 
@@ -175,7 +179,7 @@ export function useGameStore() {
 
   return {
     game, saving, view, setView, update, quiet, bump, undo, redo, canUndo, toast, start, discard,
-    reconcilePeriod, setReconcilePeriod, reconcileReturn, openReconcile, howtoReturn, openHowto,
+    reconcilePeriod, setReconcilePeriod, reconcileReturn, reconcileGuardUntil, openReconcile, howtoReturn, openHowto,
     storage, keys, clock, setClock,
   };
 }

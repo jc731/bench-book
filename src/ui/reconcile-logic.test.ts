@@ -6,7 +6,7 @@ import type { Game } from '../core/types';
 import {
   MISMATCH_HINT, appHasText, compareText, isMismatch, cumulativeThrough, exportStateText, issueAction, sawMismatch, notExportedText, theirScoreLine, theirScoreLineIfRecorded, foulSidesOf, parseScore,
   comparePanel, reconcileDraftToSave, savedCheckText, statusChipText,
-  checkTabs, quarterChecksAvailable, latestFinishedPeriod, quarterPlayerRows, QUARTER_CHECK_TEXT, playersHeading,
+  checkAfterEnd, uncheckedExportText, checkTabs, quarterChecksAvailable, latestFinishedPeriod, quarterPlayerRows, QUARTER_CHECK_TEXT, playersHeading,
 } from './reconcile-logic';
 
 const t0 = new Date('2026-11-10T10:00:00Z');
@@ -337,5 +337,52 @@ describe('quarterPlayerRows (spec Review Focus 3-5)', () => {
   });
   it('heading names the quarter', () => {
     expect(playersHeading(2)).toBe('Players in Q2 (compare with the book)');
+  });
+});
+
+// Expected values: the 2026-12-04 design (docs/superpowers/specs/2026-12-04-end-game-check-design.md, rules 1 and 4).
+describe('checkAfterEnd: End game opens the ended period\'s check unless it is done', () => {
+  const inQ4 = () => {
+    let g = base();
+    for (let i = 0; i < 3; i++) g = endPeriod(g, t0);
+    return appendEvent(g, { type: 'FG2', playerId: 'p1' }, t0); // Q4: 2 points for us
+  };
+  it('Not checked opens Q4', () => expect(checkAfterEnd(inQ4())).toBe(4));
+  it('a Mismatch with no note opens Q4', () => expect(checkAfterEnd(saveReconcile(inQ4(), 4, 9, null, '', t0))).toBe(4));
+  it('Matched, Fixed or Noted goes to Final (null)', () => {
+    expect(checkAfterEnd(saveReconcile(inQ4(), 4, 2, null, '', t0))).toBeNull();
+    expect(checkAfterEnd(saveReconcile(inQ4(), 4, 2, null, '', t0, true))).toBeNull();
+    expect(checkAfterEnd(saveReconcile(inQ4(), 4, 9, null, 'book is off', t0))).toBeNull();
+  });
+  it('the period being ended, whatever it is: OT1, or Q2 for a game ended early', () => {
+    let g = inQ4();
+    g = startOvertime(endGame(g, t0), t0);
+    expect(checkAfterEnd(g)).toBe(5);
+    expect(checkAfterEnd(endPeriod(base(), t0))).toBe(2);
+  });
+  it('never changes the game', () => {
+    const g = inQ4();
+    const before = JSON.stringify(g);
+    checkAfterEnd(g);
+    expect(JSON.stringify(g)).toBe(before);
+  });
+});
+
+describe('uncheckedExportText: Final says which Not checked periods the Book CSV stars', () => {
+  const ended = () => {
+    let g = base();
+    for (let i = 0; i < 3; i++) g = endPeriod(g, t0);
+    return endGame(g, t0);
+  };
+  it('one period', () => {
+    const g = [1, 2, 3].reduce((acc, p) => saveReconcile(acc, p, 0, null, '', t0), ended());
+    expect(uncheckedExportText(g, [4])).toBe('Q4 not checked: the Book CSV marks its score with a *.');
+  });
+  it('several periods', () => {
+    expect(uncheckedExportText(ended(), [1, 2, 3, 4])).toBe('Q1, Q2, Q3, Q4 not checked: the Book CSV marks those scores with a *.');
+  });
+  it('a Mismatch is not Not checked, so no line', () => {
+    const g = appendEvent(ended(), { type: 'FG2', playerId: 'p1' }, t0);
+    expect(uncheckedExportText(saveReconcile(g, 4, 9, null, '', t0), [4])).toBeNull();
   });
 });

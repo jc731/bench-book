@@ -8,7 +8,7 @@ import type { ExportKind } from '../core/types';
 import { loadUsage, usageCsv, usageFilename } from '../core/usage';
 import { download } from './download';
 import { Sheet } from './EventSheet';
-import { EXPORT_DESCRIPTION, EXPORT_NAME, exportStateText, issueAction, statusChipText } from './reconcile-logic';
+import { checkAfterEnd, EXPORT_DESCRIPTION, EXPORT_NAME, exportStateText, issueAction, statusChipText, uncheckedExportText } from './reconcile-logic';
 import { getStorage, type GameStore } from './store';
 import { storageKeys } from '../core/keys';
 import { demoActive } from './demo';
@@ -30,6 +30,10 @@ export function EndGame({ store }: { store: GameStore }) {
   }
   const periods = issuePeriods.current.periods;
   const d = derive(game);
+  // While a period is Not checked its Check is the main button, and the Book CSV says what the file will show.
+  const unchecked = uncheckedExportText(game, periods);
+  // One main button: the first Not checked period's Check; the others stay blue links.
+  const mainCheck = periods.find((p) => checkPeriod(game, p).status === 'pending');
 
   const saveNote = (period: number) => {
     const c = checkPeriod(game, period);
@@ -49,6 +53,8 @@ export function EndGame({ store }: { store: GameStore }) {
   const endNow = () => {
     update((g, now) => endGame(g, now), 'End game');
     setConfirmEnd(false);
+    const p = checkAfterEnd(game);
+    if (p !== null) openReconcile(p, 'end', true);
   };
   const reopenNow = () => {
     update((g, now) => reopenGame(g, now), 'Reopened game');
@@ -71,37 +77,7 @@ export function EndGame({ store }: { store: GameStore }) {
         ))}
       </div>
 
-      <section class="space-y-3" aria-label="Export">
-        <label class="flex min-h-12 items-center gap-3 text-lg font-semibold">
-          <input type="checkbox" class="h-6 w-6" checked={namesOut} onChange={(e) => setNamesOut(e.currentTarget.checked)} />
-          Leave names out
-        </label>
-        {(['book', 'plays'] as const).map((kind) => (
-          <div key={kind} class="space-y-1">
-            <button
-              type="button"
-              class={`${btn} bg-white text-slate-900`}
-              aria-describedby={`export-${kind}`}
-              onClick={() => exportOne(kind)}
-            >
-              {EXPORT_NAME[kind]}
-            </button>
-            <p id={`export-${kind}`} class="text-sm text-slate-300">{EXPORT_DESCRIPTION[kind]}</p>
-            <p
-              class={`text-sm font-semibold ${game.exported?.[kind] ? 'text-emerald-300' : 'text-amber-300'}`}
-              data-testid={`export-state-${kind}`}
-            >
-              {exportStateText(game, kind)}
-            </p>
-          </div>
-        ))}
-        {/* Not part of exporting the game (D9): no saved-state line, and it never calls markExported. */}
-        <div class="space-y-1">
-          <button type="button" class={`${btn} border border-slate-500`} aria-describedby="export-usage" onClick={exportUsage}>Usage CSV</button>
-          <p id="export-usage" class="text-sm text-slate-300">Taps and fixes for this game, no names.</p>
-        </div>
-      </section>
-
+      {/* Above the exports (2026-12-04): below them, an unchecked Q4 was exported past at a game. */}
       {periods.length > 0 && (
         <section aria-label="Open issues" class="space-y-3">
           <h2 class="text-lg font-bold">Not checked, or doesn't match the book</h2>
@@ -111,7 +87,11 @@ export function EndGame({ store }: { store: GameStore }) {
               <div key={p} class="space-y-2 rounded-xl border border-slate-700 bg-slate-800 p-3">
                 <div class="flex items-center justify-between">
                   <span class="font-bold">{periodLabel(p)} · {statusChipText(c.status)}</span>
-                  <button type="button" class="min-h-11 px-3 font-semibold text-sky-300" onClick={() => reopen(p)}>
+                  <button
+                    type="button"
+                    class={`min-h-11 rounded-lg px-4 font-semibold ${p === mainCheck ? 'bg-white text-slate-900' : 'text-sky-300'}`}
+                    onClick={() => reopen(p)}
+                  >
                     {issueAction(c.status)}
                   </button>
                 </div>
@@ -128,6 +108,38 @@ export function EndGame({ store }: { store: GameStore }) {
           })}
         </section>
       )}
+
+      <section class="space-y-3" aria-label="Export">
+        <label class="flex min-h-12 items-center gap-3 text-lg font-semibold">
+          <input type="checkbox" class="h-6 w-6" checked={namesOut} onChange={(e) => setNamesOut(e.currentTarget.checked)} />
+          Leave names out
+        </label>
+        {(['book', 'plays'] as const).map((kind) => (
+          <div key={kind} class="space-y-1">
+            <button
+              type="button"
+              class={`${btn} ${unchecked ? 'border border-slate-400' : 'bg-white text-slate-900'}`}
+              aria-describedby={`export-${kind}`}
+              onClick={() => exportOne(kind)}
+            >
+              {EXPORT_NAME[kind]}
+            </button>
+            <p id={`export-${kind}`} class="text-sm text-slate-300">{EXPORT_DESCRIPTION[kind]}</p>
+            {kind === 'book' && unchecked && <p class="text-sm font-semibold text-amber-300" data-testid="export-unchecked">{unchecked}</p>}
+            <p
+              class={`text-sm font-semibold ${game.exported?.[kind] ? 'text-emerald-300' : 'text-amber-300'}`}
+              data-testid={`export-state-${kind}`}
+            >
+              {exportStateText(game, kind)}
+            </p>
+          </div>
+        ))}
+        {/* Not part of exporting the game (D9): no saved-state line, and it never calls markExported. */}
+        <div class="space-y-1">
+          <button type="button" class={`${btn} border border-slate-500`} aria-describedby="export-usage" onClick={exportUsage}>Usage CSV</button>
+          <p id="export-usage" class="text-sm text-slate-300">Taps and fixes for this game, no names.</p>
+        </div>
+      </section>
 
       {game.endedAt ? (
         <button type="button" class={`${btn} border border-slate-400`} onClick={reopenNow}>Reopen game</button>

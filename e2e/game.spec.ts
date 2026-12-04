@@ -262,8 +262,11 @@ test('ended game: Final, reload, Reopen game', async ({ page }) => {
   }
   await endSlotButton(page, 'End Q4').click();
   await page.getByRole('dialog').getByRole('button', { name: 'End game (no overtime)' }).click();
+  // End game opens Q4's check (2026-12-04, rule 1; was Final, then its Check), and Save goes on to Final.
+  await expect(page.getByRole('heading', { name: 'Check Q4', exact: true })).toBeVisible();
+  await page.getByLabel(/Our game score after Q4/).fill('0');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Final' })).toBeVisible();
-  await checkZero(page, page.getByRole('region', { name: 'Open issues' }).getByRole('button', { name: 'Check', exact: true }), 'Q4');
   await page.getByRole('button', { name: 'Back to game' }).click();
 
   await expect(stripPeriod(page, 'Final')).toBeVisible();
@@ -293,6 +296,30 @@ test('ended game: Final, reload, Reopen game', async ({ page }) => {
   await expect(endSlotButton(page, 'Final')).toHaveCount(0);
   await expect(notExportedChip(page)).toHaveCount(0);
   await expect(page.getByTestId('feedback-text')).toHaveText('Reopened game');
+
+  // Ending again with Q4 already matched goes straight to Final (2026-12-04, rule 1).
+  await endSlotButton(page, 'End Q4').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'End game (no overtime)' }).click();
+  await expect(page.getByRole('heading', { name: 'Final' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Check / })).toHaveCount(0);
+});
+
+// 2026-12-04 design, inv. 6: the check End game opens holds Later and Save for the End guard, so a
+// double-tap on the End sheet's spot does not skip the check it was sent to.
+test('End game: a second tap right away does not leave the Q4 check', async ({ page }) => {
+  await onePlayerGame(page);
+  for (const q of ['Q1', 'Q2', 'Q3']) await endSlotButton(page, `End ${q}`).click(); // each waits out the End guard
+  await endSlotButton(page, 'End Q4').click();
+  // Two real taps 150 ms apart on End game: the second lands on the check that opened under the finger.
+  const endGameButton = page.getByRole('dialog').getByRole('button', { name: 'End game (no overtime)' });
+  await expect(endGameButton).toBeEnabled(); // the sheet's own End guard after End Q4
+  await doubleTap(page, endGameButton);
+  await expect(page.getByRole('heading', { name: 'Check Q4', exact: true })).toBeVisible();
+  const later = page.getByRole('button', { name: 'Later', exact: true });
+  await expect(later).toBeEnabled({ timeout: 2000 });
+  await expect(page.getByRole('heading', { name: 'Check Q4', exact: true })).toBeVisible();
+  await later.click();
+  await expect(page.getByRole('heading', { name: 'Final' })).toBeVisible();
 });
 
 test('a live game: Final / export, then End game early with a confirm', async ({ page }) => {
@@ -314,7 +341,11 @@ test('a live game: Final / export, then End game early with a confirm', async ({
   await page.getByRole('dialog').getByRole('button', { name: 'Final / export' }).click();
   await page.getByRole('button', { name: 'End game early' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'End game', exact: true }).click();
-  // It stays on Final, which now offers Reopen instead.
+  // Q1 was never checked, so it opens Check Q1 (2026-12-04, inv. 5); Later goes back to Final, which now
+  // offers Reopen instead. (Until 1.5 it stayed on Final.)
+  await expect(page.getByRole('heading', { name: 'Check Q1', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Later', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Final', exact: true })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Reopen game' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'End game early' })).toHaveCount(0);
@@ -358,7 +389,10 @@ test('a play added after both exports marks both files not saved again', async (
   // End with Q1 checked, so the only chip an ended game can show is the not-exported one.
   await openFinal();
   await endEarly();
-  await checkZero(page, openCheck(), 'Q1');
+  // End game early opens Q1's check, which was never done (2026-12-04, inv. 5): check it there.
+  await expect(page.getByRole('heading', { name: 'Check Q1', exact: true })).toBeVisible();
+  await page.getByLabel(/Our game score after Q1/).fill('0');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await downloadCsv(page, page.getByRole('button', { name: 'Book CSV' }));
   await downloadCsv(page, page.getByRole('button', { name: 'Plays CSV' }));
   await expect(exportState('book')).toHaveText('Book CSV ✓ saved');
@@ -378,6 +412,10 @@ test('a play added after both exports marks both files not saved again', async (
 
   // End again, with Q1 matched to the book (it now reads a mismatch), and the chip is back.
   await endEarly();
+  // Q1 now reads a mismatch, so End game early opens its check again; Later goes to Final, whose Reopen
+  // (a Mismatch keeps its Reopen link, 2026-12-04 rule 4) opens it once more.
+  await expect(page.getByRole('heading', { name: 'Check Q1', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Later', exact: true }).click();
   await openCheck('Reopen').click();
   await page.getByLabel(/Our game score after Q1/).fill('2');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -561,6 +599,7 @@ test('the End button is blue for a quarter, red once it can end the game, plain 
   await expect(tone('End Q4')).toHaveCSS('border-color', 'oklch(0.637 0.237 25.331)'); // red-500
   await tone('End Q4').click();
   await page.getByRole('dialog').getByRole('button', { name: /^End game/ }).click();
+  await page.getByRole('button', { name: 'Later', exact: true }).click(); // End game opens Check Q4 (2026-12-04)
   await page.getByRole('button', { name: 'Back to game', exact: true }).click();
   await expect(tone('Final')).toHaveAttribute('data-tone', 'final');
 });

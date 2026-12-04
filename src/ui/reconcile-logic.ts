@@ -142,6 +142,23 @@ export const EXPORT_DESCRIPTION: Record<ExportKind, string> = {
   plays: 'Every play in order',
 };
 
+/**
+ * Where ending the game lands (2026-12-04 design): the check of the period it ends (Q4 or an OT), when that
+ * check is not done (Not checked or Mismatch), so the last quarter gets checked like Q1–Q3; null opens Final.
+ */
+export function checkAfterEnd(g: Game): number | null {
+  const s = checkPeriod(g, g.currentPeriod).status;
+  return s === 'pending' || s === 'unresolved' ? g.currentPeriod : null;
+}
+
+/** Under Final's Book CSV button while a period is Not checked: `Q4 not checked: the Book CSV marks its score with a *.` */
+export function uncheckedExportText(g: Game, periods: number[]): string | null {
+  const pending = periods.filter((p) => checkPeriod(g, p).status === 'pending');
+  if (pending.length === 0) return null;
+  const one = pending.length === 1;
+  return `${pending.map(periodLabel).join(', ')} not checked: the Book CSV marks ${one ? 'its score' : 'those scores'} with a *.`;
+}
+
 /** `Book CSV ✓ saved` or `Plays CSV — not saved yet`. */
 export function exportStateText(g: Game, kind: ExportKind): string {
   return g.exported?.[kind] ? `${EXPORT_NAME[kind]} ✓ saved` : `${EXPORT_NAME[kind]} — not saved yet`;

@@ -317,7 +317,20 @@ test('full game: every number on screen and in both CSVs', async ({ page }) => {
     await app.back();
 
     await app.endPeriodThen('OT1', 'End game (no more overtime)');
+    // End game opens OT1's check (2026-12-04, rule 1). Later skips it to Final (inv. 3).
+    await app.expectCheckOpen('OT1');
+    await app.later();
     await app.expectFinalScore(32, 31);
+    // Inv. 3: the unchecked list comes before the Book CSV button, and says what the file will star.
+    expect(await app.issues().evaluate((el, btn) => !!(el.compareDocumentPosition(btn!) & Node.DOCUMENT_POSITION_FOLLOWING),
+      await app.exportButton('Book CSV').elementHandle())).toBe(true);
+    await expect(page.getByTestId('export-unchecked')).toHaveText('Q4, OT1 not checked: the Book CSV marks those scores with a *.');
+    // One main button (docs/colors.md): the first Not checked quarter's Check is white, the next is a link,
+    // and the exports are outlined until both are checked.
+    const checkOf = (label: string) => app.issue(label, 'pending').locator('..').getByRole('button', { name: 'Check', exact: true });
+    await expect(checkOf('Q4')).toHaveClass(/bg-white/);
+    await expect(checkOf('OT1')).not.toHaveClass(/bg-white/);
+    await expect(app.exportButton('Book CSV')).not.toHaveClass(/bg-white/);
     await expect(app.issue('Q4', 'pending')).toBeVisible();
     await expect(app.issue('OT1', 'pending')).toBeVisible();
     await expect(app.issues()).not.toContainText('Q1');
