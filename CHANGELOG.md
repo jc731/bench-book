@@ -5,6 +5,8 @@ All notable changes to Bench Book are listed here, in the
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-04
+
 - End game (after Q4 or an overtime, or End game early) opens that period's check when it isn't done, so the last quarter gets checked like the others. Save or Later goes on to Final; a period already checked goes straight to Final. Start overtime is unchanged. For a second after End game the check's Later and Save are disabled, so a double-tap can't skip it.
 - Final lists the quarters not checked above the downloads. While one is Not checked, its Check is the main button and a line under Book CSV says which scores the file will mark with a `*`.
 - A team's roster has no size limit (was 15), in Setup, Edit teams and when a new number is added mid-game.
