@@ -297,3 +297,77 @@ test('Cell sheet: usage counts a late add as a late add and a current-quarter ad
   expect(v('late_adds')).toBe(1);
   expect(v('plays')).toBe(2); // the live +2 and the Q2 add
 });
+
+// ---- Book audit (spec 2026-12-11): players by number, the player line, late_add ---------------
+
+test('Book audit: rows by number; a number opens the whole line; a quarter row fixes and returns; late_add (Decided 1-3, inv. 6, 9)', async ({ page }) => {
+  const app = await startGame(page);
+  // Q1: #12 Player Four +2 +2 +3 and a Foul (7 points, 1 foul); the Away team 2 with no number.
+  await app.score('Player Four', '+2');
+  await app.score('Player Four', '+2');
+  await app.score('Player Four', '+3');
+  await app.foul('Player Four');
+  await app.opp(2);
+  await app.endPeriod('Q1');
+  // Q2: ten +2 for #4 Player One, a line long enough to wrap (Review Focus 5).
+  for (let i = 0; i < 10; i++) await app.score('Player One', '+2');
+
+  await nav(page).getByRole('button', exact('Book')).click();
+  // Decided 1: the fixture roster is entered 4, 00, 0, 12, 23, 31, 44; by number it reads 0, 00, 4, 12, ...
+  await expect(grid(page).getByRole('rowheader').getByRole('button')).toHaveCount(7);
+  expect(await grid(page).locator('tbody tr').evaluateAll((rows) => rows.map((r) => r.getAttribute('aria-label')))).toEqual([
+    '#0 Player Three', '#00 Player Two', '#4 Player One', '#12 Player Four', '#23 Player Five', '#31 Player Six', '#44 Player Seven',
+  ]);
+
+  // Decided 2: the number opens the whole line, in the book's marks.
+  await row(page, '#12 Player Four').getByRole('button', exact('#12 Player Four: whole line')).click();
+  await expect(dialog(page)).toHaveAccessibleName('#12 Player Four');
+  await expect(dialog(page).getByTestId('line-summary')).toHaveText('7 pts · 1 foul');
+  await expect(dialog(page).getByRole('button', exact('Q1: 2 2 3, 7 points, 1 foul'))).toBeVisible();
+  await expect(dialog(page).getByRole('button', exact('Q2: no plays'))).toBeVisible();
+  await expect(dialog(page).getByTestId('line-tallies')).toHaveText('2s 2 · 3s 1 · FT 0 of 0');
+  // Q3 and Q4 have not started: drawn, not buttons.
+  await expect(dialog(page).getByRole('listitem')).toHaveCount(4);
+  await expect(dialog(page).getByRole('list').getByRole('button')).toHaveCount(2);
+
+  // Inv. 9: the Q1 row opens this player's Q1 cell sheet; a foul the book has goes in (a late add: Q1 is over).
+  await dialog(page).getByRole('button', exact('Q1: 2 2 3, 7 points, 1 foul')).click();
+  await expect(dialog(page)).toHaveCount(1);
+  await expect(dialog(page)).toHaveAccessibleName('#12 Player Four (Home) · Q1');
+  await dialog(page).getByRole('button', exact('Foul')).click();
+  await dialog(page).getByRole('button', exact('Done')).click();
+  // Closing it returns to the line, which now has the foul.
+  await expect(dialog(page)).toHaveAccessibleName('#12 Player Four');
+  await expect(dialog(page).getByTestId('line-summary')).toHaveText('7 pts · 2 fouls');
+  await expect(dialog(page).getByRole('button', exact('Q1: 2 2 3, 7 points, 2 fouls'))).toBeVisible();
+  // Escape closes the line and leaves the grid.
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(row(page, '#12 Player Four').getByRole('cell', { name: /^Total/ }).getByText('F 2', { exact: true })).toBeVisible();
+
+  // Review Focus 5: ten marks wrap inside the sheet; nothing scrolls sideways.
+  await row(page, '#4 Player One').getByRole('button', exact('#4 Player One: whole line')).click();
+  await expect(dialog(page).getByTestId('line-summary')).toHaveText('20 pts · 0 fouls');
+  await expect(dialog(page).getByTestId('line-marks').nth(1)).toHaveText('2 2 2 2 2 2 2 2 2 2');
+  expect(await dialog(page).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await dialog(page).getByRole('button', exact('Done')).click();
+  await expect(dialog(page)).toHaveCount(0);
+
+  // Review Focus 3: the No number row has a line too.
+  await page.getByRole('button', exact(`${OPPONENT} 2`)).click();
+  await row(page, 'No number').getByRole('button', exact('No number: whole line')).click();
+  await expect(dialog(page)).toHaveAccessibleName('No number');
+  await expect(dialog(page).getByTestId('line-summary')).toHaveText('2 pts · 0 fouls');
+  await dialog(page).getByRole('button', exact('Done')).click();
+
+  // Decided 3, inv. 6: the one late add is the only late_add yes, and the Usage CSV counts the same one.
+  await app.back();
+  await app.openEnd();
+  const plays = await downloadCsv(page, app.exportButton('Plays CSV'));
+  const at = (name: string) => plays[0].indexOf(name);
+  expect(plays[0][plays[0].length - 1]).toBe('late_add');
+  const late = plays.slice(1).filter((r) => r[at('late_add')] === 'yes');
+  expect(late.map((r) => [r[at('period')], r[at('number')], r[at('event')]])).toEqual([['Q1', '#12', 'FOUL']]);
+  const usage = await downloadCsv(page, page.getByRole('button', exact('Usage CSV')));
+  expect(Number(usage[1][usage[0].indexOf('late_adds')])).toBe(late.length);
+});

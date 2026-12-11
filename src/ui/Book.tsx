@@ -7,6 +7,7 @@ import { CellSheet, type CellRef } from './CellSheet';
 import { FeedbackLine } from './FeedbackLine';
 import { feedbackLine } from './live-logic';
 import { Log } from './Log';
+import { PlayerLineSheet } from './PlayerLineSheet';
 import { StatusChip } from './Reconcile';
 import { cellTappable, sideOrder, statsGrid, toggleText, totalText, type StatsCell, type StatsRow } from './stats-logic';
 import type { GameStore } from './store';
@@ -26,6 +27,8 @@ export function Book({ store }: { store: GameStore }) {
   const [tab, setTabState] = useState<BookTab>(keptTab);
   const [pickedSide, setSideState] = useState<Side | null>(keptSide);
   const [cell, setCell] = useState<CellRef | null>(null);
+  // The player line under a cell sheet it opened: closing that sheet shows the line again.
+  const [line, setLine] = useState<{ side: Side; playerId: string | null } | null>(null);
   if (!game) return null;
   const setTab = (t: BookTab) => setTabState((keptTab = t));
   const setSide = (s: Side) => setSideState((keptSide = s));
@@ -73,7 +76,7 @@ export function Book({ store }: { store: GameStore }) {
                 </button>
               ))}
             </div>
-            <PlayersGrid game={game} side={side} tone={side === homeSide(game) ? 'light' : 'dark'} onCell={(playerId, period) => setCell({ side, playerId, period })} />
+            <PlayersGrid game={game} side={side} tone={side === homeSide(game) ? 'light' : 'dark'} onCell={(playerId, period) => setCell({ side, playerId, period })} onLine={(playerId) => setLine({ side, playerId })} />
           </>
         ) : (
           <Log
@@ -85,6 +88,15 @@ export function Book({ store }: { store: GameStore }) {
       </div>
 
       {cell && <CellSheet store={store} cell={cell} onClose={() => setCell(null)} />}
+      {line && !cell && (
+        <PlayerLineSheet
+          game={game}
+          side={line.side}
+          playerId={line.playerId}
+          onQuarter={(period) => setCell({ ...line, period })}
+          onClose={() => setLine(null)}
+        />
+      )}
 
       {toast && (
         <FeedbackLine line={feedbackLine(null, null, toast)} class="fixed inset-x-0 bottom-0 z-10 border-t border-slate-600" onUndo={undo} onRedo={redo} />
@@ -134,12 +146,14 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const cellName = (period: number, points: number, fouls: number) =>
   `${periodLabel(period)}: ${plural(points, 'point')}, ${plural(fouls, 'foul')}`;
 
-function PlayersGrid({ game, side, tone, onCell }: {
+function PlayersGrid({ game, side, tone, onCell, onLine }: {
   game: Game;
   side: Side;
   tone: 'light' | 'dark';
   /** Opens the cell sheet (D9); `playerId` null is the No number row. */
   onCell: (playerId: string | null, period: number) => void;
+  /** Opens the player's whole line (book audit spec, Decided 2). */
+  onLine: (playerId: string | null) => void;
 }) {
   const grid = statsGrid(game, side);
   const t = TONE[tone];
@@ -166,7 +180,7 @@ function PlayersGrid({ game, side, tone, onCell }: {
         </thead>
         <tbody>
           {grid.rows.map((r) => (
-            <PlayerRow key={r.key} r={r} periods={grid.periods} future={future} t={t} td={td} sticky={sticky} faintDot={faintDot} onCell={(p) => onCell(r.player ? r.player.id : null, p)} />
+            <PlayerRow key={r.key} r={r} periods={grid.periods} future={future} t={t} td={td} sticky={sticky} faintDot={faintDot} onCell={(p) => onCell(r.player ? r.player.id : null, p)} onLine={() => onLine(r.player ? r.player.id : null)} />
           ))}
         </tbody>
         <tfoot class={t.foot}>
@@ -204,7 +218,7 @@ function PlayersGrid({ game, side, tone, onCell }: {
   );
 }
 
-function PlayerRow({ r, periods, future, t, td, sticky, faintDot, onCell }: {
+function PlayerRow({ r, periods, future, t, td, sticky, faintDot, onCell, onLine }: {
   r: StatsRow;
   periods: number[];
   future: (p: number) => boolean;
@@ -213,20 +227,24 @@ function PlayerRow({ r, periods, future, t, td, sticky, faintDot, onCell }: {
   sticky: string;
   faintDot: preact.JSX.Element;
   onCell: (period: number) => void;
+  onLine: () => void;
 }) {
   const label = r.player ? `#${r.player.number}${r.player.name ? ` ${r.player.name}` : ''}` : 'No number';
   const total = totalText(r);
   return (
     <tr aria-label={label} class={`h-12 ${t.row}`}>
-      <th scope="row" class={`${sticky} ${t.row} border-l-[3px] px-2 text-left font-normal ${t.bar[r.foulState]}`}>
-        {r.player ? (
-          <div class="leading-tight">
-            <div class="font-bold">#{r.player.number}</div>
-            <div class={`truncate text-xs ${t.name}`}>{r.player.name}</div>
-          </div>
-        ) : (
-          <div class="text-sm font-bold leading-tight">No number</div>
-        )}
+      <th scope="row" class={`${sticky} ${t.row} border-l-[3px] p-0 text-left font-normal ${t.bar[r.foulState]}`}>
+        {/* The whole header cell is the button: the number opens the player's line. */}
+        <button type="button" class="flex h-12 w-full flex-col justify-center px-2 text-left active:opacity-60" aria-label={`${label}: whole line`} onClick={onLine}>
+          {r.player ? (
+            <span class="block w-full leading-tight">
+              <span class="block font-bold">#{r.player.number}</span>
+              <span class={`block truncate text-xs ${t.name}`}>{r.player.name}</span>
+            </span>
+          ) : (
+            <span class="text-sm font-bold leading-tight">No number</span>
+          )}
+        </button>
       </th>
       {r.cells.map((c, i) => (
         <QuarterCell key={periods[i]} c={c} period={periods[i]} future={future(periods[i])} t={t} td={td} faintDot={faintDot} onOpen={() => onCell(periods[i])} />
