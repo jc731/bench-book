@@ -23,7 +23,7 @@ export function playsCsv(g: Game, opts: ExportOptions = {}): string {
   };
   const rows: (string | number)[][] = [[
     'seq', 'period', 'team', 'number', 'player', 'event', 'points', 'us_score', 'opp_score',
-    'entered_at', 'edited', 'detail', 'side', 'game_date', 'opponent',
+    'entered_at', 'edited', 'detail', 'side', 'game_date', 'opponent', 'late_add',
   ]];
   let us = 0;
   let opp = 0;
@@ -44,7 +44,7 @@ export function playsCsv(g: Game, opts: ExportOptions = {}): string {
       i + 1, periodLabel(e.period), side === 'them' ? 'opp' : 'us', p ? `#${p.number}` : '',
       opts.namesOut ? '' : (p?.name ?? ''), e.type, points, us, opp, e.enteredAt, e.editedAt ? 'yes' : 'no',
       e.type === 'TIMEOUT' ? (e.timeoutKind ?? '') : '', sideName(g, side).toLowerCase(),
-      g.info.date, opts.namesOut ? '' : g.info.opponent,
+      g.info.date, opts.namesOut ? '' : g.info.opponent, e.addedLate ? 'yes' : 'no',
     ]);
   }
   return toCsv(rows, { guard: true });

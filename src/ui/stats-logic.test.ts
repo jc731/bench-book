@@ -7,8 +7,12 @@ import type { Game, GameInfo, Player, Side } from '../core/types';
 import { applyLabeled } from './game-state';
 import type { PlayType } from './live-logic';
 import {
-  addFeedback, addToCell, cellPlays, cellTappable, cellTitle, sideOrder, statsGrid, toggleText, totalText, type StatsGrid,
+  addFeedback, addToCell, cellPlays, cellTappable, cellTitle, playerLineView, sideOrder, statsGrid, toggleText, totalText, type StatsGrid,
 } from './stats-logic';
+import { bookCsv } from '../core/export-book';
+import { playsCsv } from '../core/export-plays';
+import { quarterPlayerRows } from './reconcile-logic';
+import { draftOf, editSave } from './log-logic';
 
 // Invented teams and players only (the repo is public).
 const info: GameInfo = {
@@ -103,7 +107,7 @@ describe('statsGrid', () => {
     g = play(g, 'FTM', 'a22', 'them');
     checkInvariants(g);
     const us = statsGrid(g, 'us');
-    // D4: roster order, then No number because our team has a no-number play.
+    // D4: by number (here also the roster's order), then No number because our team has a no-number play.
     expect(us.rows.map((r) => r.key)).toEqual(['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'h7', 'none']);
     expect(rowOf(us, 'none').player).toBeNull();
     // Team row Q1: 2 + 3 points; fouls: h2's foul + the bench tech (I2).
@@ -463,5 +467,147 @@ describe('toggleText (D2: each team name and score, as on the strip)', () => {
   test('a blank team name falls back to its Home or Away tag', () => {
     const g = newGame({ ...info, team: '' }, home, t0, away);
     expect(toggleText(g, 'us')).toBe('Home 0');
+  });
+});
+
+// Book audit spec: docs/superpowers/specs/2026-12-11-book-audit-design.md. Expected values cite its
+// Decided and Invariants numbers; the hand-worked line is from the plays listed in the test.
+describe('book audit: players by number and the player line', () => {
+  const shuffled: Player[] = [
+    { id: 'n12', number: '12', name: 'Avery Lind', pos: 'G' },
+    { id: 'n0', number: '0', name: 'Jordan Pike', pos: 'G' },
+    { id: 'n5', number: '5', name: 'Riley Shaw', pos: 'F' },
+    { id: 'n00', number: '00', name: 'Quinn Doyle', pos: 'F' },
+    { id: 'n3', number: '3', name: 'Casey Moreno', pos: 'C' },
+  ];
+  const shuffledGame = (): Game => {
+    let g = newGame(info, shuffled, t0, away);
+    const add = (type: PlayType, id: string | null, period: number) => {
+      g = appendEvent(g, { type, period, ...(id ? { playerId: id } : {}) }, t0);
+    };
+    // n12: Q1 2 2 3; Q3 2, a missed and a made free throw, two fouls. 10 points, 2 fouls.
+    add('FG2', 'n12', 1); add('FG2', 'n12', 1); add('FG3', 'n12', 1);
+    add('FG2', 'n12', 3); add('FTX', 'n12', 3); add('FTM', 'n12', 3); add('FOUL', 'n12', 3); add('FOUL', 'n12', 3);
+    add('FG3', 'n0', 1); add('FOUL', 'n5', 2); add('FTM', 'n00', 2); add('FG2', null, 2);
+    for (let i = 0; i < 5; i++) add('FOUL', null, 4);
+    return { ...g, currentPeriod: 4 };
+  };
+
+  test('Decided 1: rows read 0, 00, 3, 5, 12, then No number', () => {
+    expect(statsGrid(shuffledGame(), 'us').rows.map((r) => r.player?.number ?? 'none')).toEqual(['0', '00', '3', '5', '12', 'none']);
+  });
+
+  test("invariant 1: each row holds derive's line for its player; the Team row is derive's", () => {
+    const g = shuffledGame();
+    const grid = statsGrid(g, 'us');
+    const d = derive(g).us;
+    for (const p of shuffled) {
+      const line = d.players.find((l) => l.playerId === p.id)!;
+      const r = rowOf(grid, p.id);
+      expect(r.player).toBe(p);
+      expect([r.points, r.fouls, r.techs]).toEqual([line.points, line.fouls, line.techs]);
+      expect(r.cells.map((c) => c.points)).toEqual(grid.periods.map((q) => line.pointsByPeriod[q] ?? 0));
+      expect(r.cells.map((c) => c.fouls)).toEqual(grid.periods.map((q) => line.foulsByPeriod[q] ?? 0));
+    }
+    expect(grid.rows.length).toBe(shuffled.length + 1);
+    expect(grid.team.total).toBe(d.total);
+    checkInvariants(g);
+  });
+
+  test('invariant 2: the roster keeps its Setup order, so the first five still start', () => {
+    const g = shuffledGame();
+    statsGrid(g, 'us');
+    expect(g.roster.map((p) => p.number)).toEqual(['12', '0', '5', '00', '3']);
+    expect(lineup(g, 'us').floor).toEqual(['n12', 'n0', 'n5', 'n00', 'n3']);
+  });
+
+  test('invariant 8: the grid, the quarter check table and the Book CSV list players in one order', () => {
+    const g = shuffledGame();
+    const grid = statsGrid(g, 'us').rows.map((r) => (r.player ? `#${r.player.number}` : 'No number'));
+    const check = quarterPlayerRows(g, 'us', 1).map((r) => r.who.split(' ')[0] === 'No' ? 'No number' : r.who.split(' ')[0]);
+    const csv = bookCsv(g).split(/\r?\n/);
+    const head = csv.findIndex((l) => l.startsWith('POS,'));
+    const end = csv.findIndex((l) => l.startsWith('TEAM TOTALS'));
+    const book = csv.slice(head + 1, end).map((l) => l.split(',')).map((c) => c[2] || c[1]);
+    expect(check).toEqual(grid);
+    expect(book).toEqual(grid);
+  });
+
+  test('Decided 2: a hand-worked line (n12: Q1 2 2 3; Q3 2, missed FT, made FT, two fouls)', () => {
+    const v = playerLineView(shuffledGame(), 'us', 'n12')!;
+    expect(v.title).toBe('#12 Avery Lind');
+    expect(v.summary).toBe('10 pts · 2 fouls');
+    expect(v.quarters.map((q) => q.label)).toEqual(['Q1', 'Q2', 'Q3', 'Q4']);
+    expect(v.quarters.map((q) => q.marks)).toEqual(['2 2 3', '', '2 0 FT', '']);
+    expect(v.quarters.map((q) => q.points)).toEqual([7, 0, 3, 0]);
+    expect(v.quarters.map((q) => q.fouls)).toEqual([0, 0, 2, 0]);
+    expect(v.quarters.map((q) => q.empty)).toEqual([false, true, false, true]);
+    expect(v.tallies).toBe('2s 3 · 3s 1 · FT 1 of 2');
+  });
+
+  test('invariants 3 and 4: every line agrees with its Book CSV row, and adds up', () => {
+    const g = shuffledGame();
+    const csv = bookCsv(g).split(/\r?\n/).map((l) => l.split(','));
+    const head = csv.find((c) => c[0] === 'POS')!;
+    const at = (n: string) => head.indexOf(n);
+    for (const id of [...shuffled.map((p) => p.id), null]) {
+      const v = playerLineView(g, 'us', id)!;
+      const p = shuffled.find((x) => x.id === id);
+      const row = csv.find((c) => (p ? c[2] === `#${p.number}` : c[1] === 'No number'))!;
+      // Invariant 3: marks per period, tallies and points as the Book CSV writes them.
+      expect(v.quarters.map((q) => q.marks)).toEqual(['Q1', 'Q2', 'Q3', 'Q4'].map((q) => row[at(q)]));
+      expect(v.tallies).toBe(`2s ${row[at("2'S")]} · 3s ${row[at("3'S")]} · FT ${row[at('FTM')]} of ${row[at('FTA')]}`);
+      expect(v.summary.startsWith(`${row[at('TP')]} pt`)).toBe(true);
+      // Invariant 4: quarter points sum to the total; the marks account for the tallies.
+      const marks = v.quarters.flatMap((q) => (q.marks ? q.marks.split(' ') : []));
+      const n = (m: string) => marks.filter((x) => x === m).length;
+      expect(sum(v.quarters.map((q) => q.points))).toBe(Number(row[at('TP')]));
+      expect(v.tallies).toBe(`2s ${n('2')} · 3s ${n('3')} · FT ${n('FT')} of ${n('FT') + n('0')}`);
+      expect(n('2') * 2 + n('3') * 3 + n('FT')).toBe(Number(row[at('TP')]));
+    }
+  });
+
+  test('Review Focus 3: the No number line never reads OUT, even with five fouls', () => {
+    const v = playerLineView(shuffledGame(), 'us', null)!;
+    expect(v.title).toBe('No number');
+    expect(v.foulState).toBe('ok');
+    expect(v.summary).toBe('2 pts · 5 fouls');
+  });
+
+  test('Review Focus 4: a player with no plays has empty quarters and zero tallies', () => {
+    const v = playerLineView(shuffledGame(), 'us', 'n3')!;
+    expect(v.quarters.every((q) => q.empty && q.marks === '')).toBe(true);
+    expect(v.summary).toBe('0 pts · 0 fouls');
+    expect(v.tallies).toBe('2s 0 · 3s 0 · FT 0 of 0');
+  });
+
+  test('an out player reads OUT with their techs; a quarter not reached is not tappable; overtime gets a row', () => {
+    let g = newGame(info, shuffled, t0, away);
+    for (let i = 0; i < 5; i++) g = appendEvent(g, { type: i === 0 ? 'TECH' : 'FOUL', playerId: 'n5', period: 1 }, t0);
+    const v = playerLineView(g, 'us', 'n5')!;
+    expect(v.summary).toBe('0 pts · OUT · 1 tech');
+    expect(v.quarters.map((q) => q.tappable)).toEqual([true, false, false, false]);
+    expect(playerLineView({ ...g, currentPeriod: 5 }, 'us', 'n5')!.quarters.map((q) => q.label)).toEqual(['Q1', 'Q2', 'Q3', 'Q4', 'OT1']);
+    expect(playerLineView(g, 'us', 'gone')).toBeNull();
+  });
+
+  // Invariant 6: late_add says how the play was entered, not that it was fixed or moved.
+  test('invariant 6: late_add is yes for an add to a finished quarter only', () => {
+    const lateAdds = (x: Game) => playsCsv(x).trim().split(/\r?\n/).slice(1).map((l) => l.split(',').pop());
+    let g = newGame(info, shuffled, t0, away);
+    g = addToCell(g, 'us', 'n0', 'FG2', 1, t0); // on time: Q1 is the current quarter
+    g = appendEvent(g, { type: 'FG2', playerId: 'n5' }, t0);
+    g = endPeriod(g, t0);
+    g = addToCell(g, 'us', 'n3', 'FOUL', 1, t0); // late: Q1 is over
+    expect(lateAdds(g)).toEqual(['no', 'no', 'yes']);
+    // A fix that changes the player of an on-time play after its quarter sets `late`, never `addedLate`.
+    const e = g.events.find((x) => x.playerId === 'n5')!;
+    const fixed = editSave(g, e, { ...draftOf(e), playerId: 'n12' }, false)!.apply(g, t0);
+    expect(fixed.events.find((x) => x.id === e.id)).toMatchObject({ late: true, playerId: 'n12' });
+    expect(lateAdds(fixed)).toEqual(['no', 'no', 'yes']);
+    // A play moved to another quarter was still entered on time.
+    const moved = editSave(g, e, { ...draftOf(e), period: 2 }, false)!.apply(g, t0);
+    expect(lateAdds(moved).filter((x) => x === 'yes').length).toBe(1);
+    expect(moved.events.find((x) => x.id === e.id)!.addedLate).toBeUndefined();
   });
 });

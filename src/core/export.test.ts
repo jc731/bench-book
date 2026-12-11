@@ -182,7 +182,7 @@ describe('playsCsv', () => {
     g = editEvent(g, orderedEvents(g)[1].id, { type: 'FG2', playerId: 'p4' }, now);
     const rows = parse(playsCsv(g));
     expect(rows[0]).toEqual(['seq', 'period', 'team', 'number', 'player', 'event', 'points',
-      'us_score', 'opp_score', 'entered_at', 'edited', 'detail', 'side', 'game_date', 'opponent']);
+      'us_score', 'opp_score', 'entered_at', 'edited', 'detail', 'side', 'game_date', 'opponent', 'late_add']);
     expect(rows.length).toBe(1 + orderedEvents(g).length);
     expect(rows.slice(1).map((r) => r[0])).toEqual(['1', '2', '3', '4', '5']);
     expect(rows.slice(1, 4).map((r) => r[7])).toEqual(['2', '4', '5']);
@@ -192,12 +192,24 @@ describe('playsCsv', () => {
     expect(rows.map((r) => r[10]).slice(1)).toEqual(['no', 'yes', 'no', 'no', 'no']);
   });
 
-  test('a late flag does not change the Plays CSV (Global Constraints: the flag is not exported)', () => {
+  // Book audit spec, Decided 3 and invariant 6: `late` (set by a fix too) is not what `late_add` reports.
+  test('a late flag alone does not change the Plays CSV: late_add stays no', () => {
     const plain = add(game(), 1, { type: 'FG2', playerId: 'p4' });
     const flagged = add(game(), 1, { type: 'FG2', playerId: 'p4', late: true });
     const strip = (g: Game) => parse(playsCsv(g)).map((r) => r.filter((_, i) => i !== 9)); // entered_at is the clock
     expect(strip(flagged)).toEqual(strip(plain));
-    expect(playsCsv(flagged)).not.toContain('late');
+    expect(parse(playsCsv(flagged)).slice(1).map((r) => r[15])).toEqual(['no']);
+  });
+
+  // Book audit spec, invariant 6.
+  test('late_add is yes only on a play carrying addedLate, and the first 15 columns are as without it', () => {
+    const plain = add(game(), 1, { type: 'FG2', playerId: 'p4' }, { type: 'FOUL', playerId: 'p0' });
+    const marked = add(add(game(), 1, { type: 'FG2', playerId: 'p4' }), 1, { type: 'FOUL', playerId: 'p0', late: true, addedLate: true });
+    const rows = parse(playsCsv(marked));
+    expect(rows[0][15]).toBe('late_add');
+    expect(rows.slice(1).map((r) => r[15])).toEqual(['no', 'yes']);
+    const first15 = (g: Game) => parse(playsCsv(g)).map((r) => r.slice(0, 15).filter((_, i) => i !== 9));
+    expect(first15(marked)).toEqual(first15(plain));
   });
 
   test('seq is the row number even when orders are fractional or negative', () => {
@@ -450,10 +462,10 @@ const PLAYS_13 = ['seq', 'period', 'team', 'number', 'player', 'event', 'points'
   'entered_at', 'edited', 'detail', 'side'];
 
 describe('Plays CSV columns (spec §6, inv. 7, inv. 9)', () => {
-  test('first 13 header names unchanged; last two are game_date, opponent', () => {
+  test('first 13 header names unchanged; then game_date, opponent, and late_add last (book audit spec, Decided 3)', () => {
     const h = parse(playsCsv(sample()))[0];
     expect(h.slice(0, 13)).toEqual(PLAYS_13);
-    expect(h.slice(13)).toEqual(['game_date', 'opponent']);
+    expect(h.slice(13)).toEqual(['game_date', 'opponent', 'late_add']);
   });
   test('numbers 0, 00, 05 are written #0, #00, #05; no player is blank (inv. 9)', () => {
     const g = add(newGame(info, [
@@ -464,7 +476,7 @@ describe('Plays CSV columns (spec §6, inv. 7, inv. 9)', () => {
     { type: 'OPP_PTS', oppPoints: 2 });
     const rows = parse(playsCsv(g)).slice(1);
     expect(rows.map((r) => r[3])).toEqual(['#0', '#00', '#05', '']);
-    expect(rows[0].slice(13)).toEqual(['2026-11-14', "St. Mary's"]);
+    expect(rows[0].slice(13)).toEqual(['2026-11-14', "St. Mary's", 'no']);
   });
 });
 
@@ -549,5 +561,60 @@ describe('names-out export (spec §5, inv. 8)', () => {
     const g = add(bare, 1, { type: 'FG2', playerId: 'p1' });
     expect(() => { bookCsv(g, out); playsCsv(g, out); usageCsv(g, ZERO_USAGE, '1.3.0', out); }).not.toThrow();
     expect(parse(playsCsv(g, out))[1][14]).toBe('');
+  });
+});
+
+// Book audit spec (docs/superpowers/specs/2026-12-11-book-audit-design.md), Decided 1 and invariants 1, 2, 5.
+describe('Book CSV: players by jersey number', () => {
+  const shuffled: Player[] = [
+    { id: 'n12', number: '12', name: 'Player Twelve', pos: 'G' },
+    { id: 'n0', number: '0', name: 'Player Zero', pos: 'G' },
+    { id: 'n5', number: '5', name: 'Player Five', pos: 'F' },
+    { id: 'n00', number: '00', name: 'Player Double', pos: 'F' },
+    { id: 'n3', number: '3', name: 'Player Three', pos: 'C' },
+  ];
+  const played = (): Game => {
+    let g = newGame(info, shuffled, now);
+    g = add(g, 1, { type: 'FG2', playerId: 'n12' }, { type: 'FG3', playerId: 'n0' }, { type: 'FOUL', playerId: 'n5' },
+      { type: 'FTM', playerId: 'n00' }, { type: 'FTX', playerId: 'n00' }, { type: 'FG2' });
+    return add(g, 2, { type: 'FG2', playerId: 'n3' }, { type: 'FOUL', playerId: 'n12' });
+  };
+  const block = (g: Game) => {
+    const rows = parse(bookCsv(g));
+    const head = rows.findIndex((r) => r[0] === 'POS');
+    const end = rows.findIndex((r) => r[0] === 'TEAM TOTALS');
+    return { header: rows[head], lines: rows.slice(head + 1, end), totals: rows[end] };
+  };
+
+  test('Decided 1: 0, 00, 3, 5, 12, then No number', () => {
+    expect(block(played()).lines.map((r) => r[2] || r[1])).toEqual(['#0', '#00', '#3', '#5', '#12', 'No number']);
+  });
+
+  test("invariant 1: each player's row holds derive's line for that player, whatever the order", () => {
+    const g = played();
+    const { header, lines } = block(g);
+    const d = derive(g).us;
+    const at = (name: string) => header.indexOf(name);
+    for (const p of shuffled) {
+      const row = lines.find((r) => r[2] === `#${p.number}`)!;
+      const line = d.players.find((l) => l.playerId === p.id)!;
+      expect([row[1], row[at('FOULS')], row[at('Q1')], row[at('Q2')], row[at("2'S")], row[at("3'S")], row[at('FTA')], row[at('FTM')], row[at('TP')]])
+        .toEqual([p.name, String(line.fouls), (line.marksByPeriod[1] ?? []).join(' '), (line.marksByPeriod[2] ?? []).join(' '),
+          String(line.fg2), String(line.fg3), String(line.fta), String(line.ftm), String(line.points)]);
+    }
+    expect(lines.length).toBe(shuffled.length + 1);
+  });
+
+  test('invariant 5: the rows still sum to TEAM TOTALS (10 points: 2 + 3 + 1 + 2 no number + 2)', () => {
+    const { header, lines, totals } = block(played());
+    const tp = header.indexOf('TP');
+    expect(lines.reduce((a, r) => a + Number(r[tp]), 0)).toBe(10);
+    expect(totals[tp]).toBe('10');
+  });
+
+  test('invariant 2: the stored roster keeps its Setup order', () => {
+    const g = played();
+    bookCsv(g);
+    expect(g.roster.map((p) => p.number)).toEqual(['12', '0', '5', '00', '3']);
   });
 });

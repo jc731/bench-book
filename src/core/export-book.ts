@@ -2,6 +2,7 @@ import { toCsv, type Cell } from './csv';
 import { derive, oppPlaysRecorded, oppPointsRecorded, type TeamDerived } from './derive';
 import { sideName } from './events';
 import type { ExportOptions } from './export-plays';
+import { sortByNumber } from './number-order';
 import { periodLabel, spanLabel } from './periods';
 import { checkPeriod } from './reconcile';
 import type { Game, Player } from './types';
@@ -77,7 +78,9 @@ function pushTeamBlock(rows: Cell[][], played: number[], labels: string[], roste
   rows.push(['POS', 'PLAYER', 'NO.', 'FOULS', 'TECHS', ...labels, "2'S", "3'S", 'FTA', 'FTM', 'TP']);
   const tot = { fouls: 0, techs: 0, fg2: 0, fg3: 0, fta: 0, ftm: 0 };
   // The no-number line last, so the rows add up to TEAM TOTALS' TP and to team fouls less bench techs.
-  const lines = t.noNumber ? [...t.players, t.noNumber] : t.players;
+  // Players by jersey number, as the Book's Players tab lists them.
+  const players = sortByNumber(t.players, (l) => byId.get(l.playerId)?.number ?? '');
+  const lines = t.noNumber ? [...players, t.noNumber] : players;
   for (const l of lines) {
     const p = l === t.noNumber ? null : byId.get(l.playerId)!;
     rows.push([

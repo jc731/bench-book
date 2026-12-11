@@ -44,6 +44,12 @@ export interface GameEvent {
    * `editEvent` and `moveFrom` spread the event, so an edited or moved late play keeps the flag. Not exported.
    */
   late?: true;
+  /**
+   * Added to a quarter after it ended, from a Book cell or the quarter check: the adds the Usage CSV
+   * counts as `late_adds`. Unlike `late`, a fix never sets it, so the Plays CSV's `late_add` column
+   * says only how the play was entered. Kept through edits and moves, as `late` is.
+   */
+  addedLate?: true;
 }
 
 export interface PeriodRecord {

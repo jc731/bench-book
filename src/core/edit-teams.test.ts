@@ -186,11 +186,15 @@ describe('applyTeams', () => {
     const before = bookCsv(g).split('\n');
     const after = bookCsv(applyTeams(g, renamed, later)).split('\n');
     expect(after.length).toBe(before.length);
-    const changed = before.map((l, i) => [l, after[i]] as const).filter(([b, a]) => b !== a);
-    expect(changed.length).toBe(2);
-    expect(changed[0][0]).toContain('#4');
-    expect(changed[0][1]).toContain('Ada Quill-Ross,#40');
-    expect(changed[1][1]).toContain('Ivy Ostrom,#21');
+    // The Book CSV lists players by number (book audit spec, Decided 1), so a renumbered player's line
+    // can move: compare the lines as sets. Two lines leave and two arrive, the two players'.
+    const gone = before.filter((l) => !after.includes(l));
+    const come = after.filter((l) => !before.includes(l));
+    expect(gone.length).toBe(2);
+    expect(come.length).toBe(2);
+    expect(gone[0]).toContain('#4');
+    expect(come.some((l) => l.includes('Ada Quill-Ross,#40'))).toBe(true);
+    expect(come.some((l) => l.includes('Ivy Ostrom,#21'))).toBe(true);
   });
 
   test('I5: Plays CSV rows keep seq, period, team, event, points and both scores', () => {

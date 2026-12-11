@@ -1,6 +1,7 @@
 import { derive, type PlayerLine, type TeamDerived } from '../core/derive';
 import { appendEvent, homeSide, orderedEvents, rosterOf, sideName, sideOf } from '../core/events';
 import { isLateAdd } from '../core/late';
+import { sortByNumber } from '../core/number-order';
 import { periodLabel } from '../core/periods';
 import { checkPeriod, oppTotal } from '../core/reconcile';
 import type { Game, GameEvent, Player, Side } from '../core/types';
@@ -27,7 +28,7 @@ export interface StatsGrid {
   side: Side;
   /** 1..max(4, currentPeriod): every OT up to the current one shows, even with no plays (D3). */
   periods: number[];
-  /** Roster order, then No number when that team has a no-number play (D4). */
+  /** By jersey number (`sortByNumber`), then No number when that team has a no-number play (D4). */
   rows: StatsRow[];
   /** The Team row: points and team fouls (bench techs included) per period, and the totals. */
   team: { points: number[]; fouls: number[]; total: number; totalFouls: number };
@@ -88,7 +89,9 @@ export function statsGrid(g: Game, side: Side): StatsGrid {
     foulState: player ? line.foulState : 'ok',
   });
   const roster = rosterOf(g, side);
-  const rows = roster.map((p, i) => row(p.id, p, team.players[i]));
+  // `team.players` is in roster order, so pair each player with their line before sorting.
+  const rows = sortByNumber(roster.map((p, i) => ({ p, line: team.players[i] })), (x) => x.p.number)
+    .map(({ p, line }) => row(p.id, p, line));
   if (team.noNumber) rows.push(row(NO_NUMBER_KEY, null, team.noNumber));
   const h = homeSide(g);
   const byHome = h === 'us' ? d.us.byPeriod : d.opp.byPeriod;
@@ -131,6 +134,58 @@ export function toggleText(g: Game, side: Side): string {
   return `${name} ${score}`;
 }
 
+/** One period of a player's line: the book's marks for it, beside what the grid's cell shows. */
+export interface LineQuarter {
+  period: number;
+  label: string;
+  /** `2`, `3`, `FT` (made) and `0` (missed), in the order entered, as the Book CSV writes them. */
+  marks: string;
+  points: number;
+  fouls: number;
+  empty: boolean;
+  tappable: boolean;
+}
+
+/** A player's whole line as the paper book holds it (book audit spec, Decided 2). */
+export interface PlayerLineView {
+  /** `#1 Avery Lind`, or `No number`. */
+  title: string;
+  /** `21 pts · 3 fouls`, with `OUT` for the fouls when out and ` · 1 tech` with any. */
+  summary: string;
+  foulState: 'ok' | 'warn' | 'out';
+  /** One per `StatsGrid.periods`. */
+  quarters: LineQuarter[];
+  /** `2s 7 · 3s 2 · FT 1 of 2`. */
+  tallies: string;
+}
+
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+/** The line for one player, or for No number with `playerId` null; null when that row is not in the grid. */
+export function playerLineView(g: Game, side: Side, playerId: string | null): PlayerLineView | null {
+  const grid = statsGrid(g, side);
+  const r = grid.rows.find((x) => x.key === (playerId ?? NO_NUMBER_KEY));
+  const team = teamOf(g, side);
+  const line = playerId === null ? team.noNumber : team.players.find((l) => l.playerId === playerId);
+  if (!r || !line) return null;
+  const out = r.foulState === 'out';
+  return {
+    title: r.player ? `#${r.player.number} ${r.player.name}`.trim() : 'No number',
+    summary: `${plural(line.points, 'pt')} · ${out ? 'OUT' : plural(line.fouls, 'foul')}${line.techs ? ` · ${plural(line.techs, 'tech')}` : ''}`,
+    foulState: r.foulState,
+    quarters: grid.periods.map((p, i) => ({
+      period: p,
+      label: periodLabel(p),
+      marks: (line.marksByPeriod[p] ?? []).join(' '),
+      points: r.cells[i].points,
+      fouls: r.cells[i].fouls,
+      empty: r.cells[i].empty,
+      tappable: cellTappable(g, p),
+    })),
+    tallies: `2s ${line.fg2} · 3s ${line.fg3} · FT ${line.ftm} of ${line.fta}`,
+  };
+}
+
 /** The total cell (D7): points, `F n` (amber at 4 by `foulState`), `OUT` when out, and `T n` with any tech. */
 export function totalText(r: StatsRow): { points: string; fouls: string; tech: string | null } {
   return {
@@ -154,7 +209,7 @@ export function addToCell(g: Game, side: Side, playerId: string | null, type: Pl
     period,
     ...(playerId ? { playerId } : {}),
     ...(side === 'them' ? { side: 'them' as const } : {}),
-    ...(isLateAdd(g, period) ? { late: true as const } : {}),
+    ...(isLateAdd(g, period) ? { late: true as const, addedLate: true as const } : {}),
   }, now);
 }
 
