@@ -60,27 +60,50 @@ player. Nothing is built for that now.
    shows OUT and techs the way the grid's total cell does. One row per period shown in the grid,
    overtime included. *(Claude's calls:)* a quarter row that has started opens that quarter's
    existing cell sheet, so a missing mark is one more tap from its fix; closing that returns to the
-   grid. The line itself records nothing.
-3. **The Plays CSV gains a `late` column** (`yes`/`no`) right after `edited`, from the flag each
-   play already stores when it is added after its quarter or moved to another player or team after
-   it. *(Position is Claude's call.)*
+   line, so several quarters of one player can be fixed without finding the player again. The line
+   itself records nothing.
+3. **The Plays CSV gains a `late_add` column** (`yes`/`no`), last in the row: `yes` on a play
+   added to a quarter after that quarter ended (from a Book cell or the quarter check), the same
+   event the Usage CSV counts as `late_adds`. It comes from a new stored mark, `addedLate`, set only
+   by such an add. The existing `late` flag is not used: a fix that changes the player or team of an
+   on-time play also sets it, and a play moved to another quarter does not (critique, finding 1).
+   Games saved before this have no mark and read `no`. *(Name and position are Claude's calls; last
+   follows the 1.3 rule that the first 13 column names never move.)*
 4. How-to text for the Book covers the order and the player line. `CHANGELOG.md` gets the bullets;
    the release is a minor.
 
 ## Invariants
 
-1. Sorting changes order only: the same rows with the same values, and the same team totals, as
-   Setup order gives. *Unit test on the grid and on the Book CSV, with a roster entered out of
-   order including `0` and `00`.*
+1. Sorting changes order only: each row, looked up by player, holds what `derive` holds for that
+   player, and the team totals are `derive`'s. *Unit test on the grid and on the Book CSV, with a
+   roster entered out of order including `0` and `00`.*
 2. The roster's stored order, and so the starting five, is untouched by any sort. *Unit test.*
 3. A player line agrees with the Book CSV row for that player: same marks per period, 2s, 3s, FTA,
-   FTM, points, fouls. *Unit test comparing the two for every player of the full-game fixture.*
+   FTM, points, fouls. *Unit test comparing the two; both read `derive`, so this checks the wiring.
+   The oracle for the values is a hand-worked line in the same test file.*
 4. In a line, quarter points sum to the total, and the marks account for the tallies (count of `2`
    = 2s, `3` = 3s, `FT` = made, `FT` + `0` = attempted). *Unit test.*
 5. The Book CSV's player rows still sum to TEAM TOTALS. *Existing test, kept.*
-6. `late` is `yes` exactly on plays carrying the stored flag; the row count and every other column
-   are unchanged. *Unit test.*
+6. `late_add` is `yes` on a play added after its quarter and `no` on every other play, including an
+   on-time play whose player was fixed later and a play moved to another quarter; the first 15
+   columns are unchanged. With nothing undone or deleted, the `yes` count equals the Usage CSV's
+   `late_adds`. *Unit tests for the three cases; the usage equality in the e2e usage spec.*
 7. The live screen's order is unchanged. *Existing tests, kept; not newly checked.*
+8. The Players grid, the quarter check's table and the Book CSV list one game's players in the same
+   order. *Unit test.*
+9. After sorting, a row's cell and number open that row's player. *e2e, on a roster entered out of
+   number order.*
+
+## From the plan's critique (2026-12-11)
+
+Changed by it: decision 3 (a truthful column, appended last), the return to the line in decision 2,
+invariants 1, 3 and 6, and invariants 8 and 9 added. Recorded, not built:
+
+- The line could also sit on the live screen's player sheet, where a number tap already means "more
+  for this player". Trigger: the owner reaches for a player's line mid-play, without leaving the
+  live screen.
+- An opponent kept wholly as No number has no per-player line. Trigger: the other scorer asks about
+  one of those players in such a game.
 
 ## Left to the builder
 
