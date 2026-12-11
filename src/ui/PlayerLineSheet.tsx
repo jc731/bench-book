@@ -1,3 +1,4 @@
+import { useEffect } from 'preact/hooks';
 import type { Game, Side } from '../core/types';
 import { Sheet } from './EventSheet';
 import { playerLineView } from './stats-logic';
@@ -21,6 +22,10 @@ export function PlayerLineSheet({ game, side, playerId, onQuarter, onClose }: {
   onClose: () => void;
 }) {
   const v = playerLineView(game, side, playerId);
+  // The row can go away under the sheet (the last No number play deleted from its cell sheet): close
+  // then, so an Undo that brings the row back does not reopen a sheet nobody tapped.
+  const gone = v === null;
+  useEffect(() => { if (gone) onClose(); }, [gone]);
   if (!v) return null;
   const [points, fouls, tech] = v.summary.split(' · ');
 
@@ -51,7 +56,7 @@ export function PlayerLineSheet({ game, side, playerId, onQuarter, onClose }: {
                   <span class="shrink-0 text-2xl leading-none text-slate-400" aria-hidden="true">›</span>
                 </button>
               ) : (
-                <div class={`${row} border-slate-700 text-slate-500`} aria-label={name}>{body}</div>
+                <div class={`${row} border-slate-700 text-slate-500`}>{body}</div>
               )}
             </li>
           );

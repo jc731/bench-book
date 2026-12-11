@@ -62,7 +62,7 @@ export const HOWTO_SECTIONS: HowtoSection[] = [
   {
     id: 'mistakes',
     title: 'Mistakes',
-    body: ['Tap Undo right away, or open Book, then Plays, and tap the line to fix or delete it. Fix can change the play, the team, the player or the quarter, and can move the plays after it too. Book → Players shows each player\'s points and fouls by quarter, for either team, like the book\'s rows. Tap a quarter to see its plays, fix one, or add a missing one to that quarter. To go back to an earlier quarter from anywhere, tap ⋯, then Quarter checks, and pick its tab.', 'Undid one too many? Redo on the line above the bar puts it back, until you enter something new.'],
+    body: ['Tap Undo right away, or open Book, then Plays, and tap the line to fix or delete it. Fix can change the play, the team, the player or the quarter, and can move the plays after it too. Book → Players shows each player\'s points and fouls by quarter, for either team, like the book\'s rows, listed by number. Tap a quarter to see its plays, fix one, or add a missing one to that quarter. Tap a player\'s number for their whole line: each quarter\'s marks as the book writes them (2, 3, FT for a made free throw, 0 for a missed one), points and fouls, then their 2s, 3s and free throws. A quarter in that line opens the same sheet to fix it. To go back to an earlier quarter from anywhere, tap ⋯, then Quarter checks, and pick its tab.', 'Undid one too many? Redo on the line above the bar puts it back, until you enter something new.'],
     image: { src: '/howto/mistakes.png', alt: 'The Plays tab in Book with one play tapped: its fix sheet offers another play, team or player, Delete, Cancel and Save.' },
   },
   {

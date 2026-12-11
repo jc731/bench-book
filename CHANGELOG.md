@@ -5,6 +5,10 @@ All notable changes to Bench Book are listed here, in the
 
 ## [Unreleased]
 
+- Book → Players lists each team by jersey number (0, then 00, then up), with No number last, instead of the order typed in Setup. The quarter check's player table and the Book CSV use the same order. Setup's order still decides who starts, and the live screen is unchanged.
+- Tap a player's number in Book → Players for their whole line, as the paper book's row holds it: each quarter's marks (`2`, `3`, `FT` made, `0` missed), points and fouls, then 2s, 3s and free throws made of attempted. A started quarter in the line opens that quarter's sheet to fix a play or add a missing one; Done there comes back to the line.
+- The Plays CSV ends with a `late_add` column: `yes` on a play added to a quarter after it ended (from a Book cell or a quarter check), the plays the Usage CSV counts as `late_adds`. Games saved before this version read `no`.
+
 ## [1.5.1] - 2026-12-04
 
 - Team colors (Experiments): pick our color and theirs from 12 (red, maroon, orange, gold, green, teal, royal blue, navy, purple, pink, black, silver). The color fills the top of that team's half and a stripe down its outer edge; the players' rows keep their usual colors, so red still means out and amber caution. Off (None) by default.

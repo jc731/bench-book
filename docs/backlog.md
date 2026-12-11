@@ -32,6 +32,32 @@ Ask after the first game played on 1.3 (owner, 2026-11-30):
 - The per-player table is unanswered: Q4 was never checked (the Book marks `18*`). The missed fouls
   in this game (see "Free throws with no foul" below) were not caught by any check.
 
+## From the 2026-12-10 games (owner)
+
+Two away games on 1.5.1 against one opponent: 18-38 (a 5th/6th game, kept less closely in the app)
+and 47-29.
+
+- **Usage.** 45 and 70 plays kept; 1.87 and 1.89 taps a play, the lowest yet (2.44 on 2026-12-03);
+  30 and 46 one-tap plays; 2 and 1 undos, so undo-cause logging stays unbuilt. All eight quarter
+  checks matched, both Q4s included (the 1.5.0 End game change).
+- **Free throws with no foul, measured a second time.** Game 1: three trips by Home (a single in
+  Q1, pairs in Q2 and Q3) with no foul charged to Away, which shows 2 fouls for the game. Game 2:
+  every trip has its foul. The owner: the book had the fouls; they were marked there and missed in
+  the app, and not fixed. See "Free throws with no foul" below.
+- **Book audit (built, 1.6).** Players by number, a player's whole line from their number, and
+  `late_add` in the Plays CSV. Spec: `docs/superpowers/specs/2026-12-11-book-audit-design.md`. The
+  owner expects the player line to hold more per-player things later; nothing is built for that.
+  Follow up after the first game on it: was the line used to answer the other scorer, and did the
+  sorted grid catch a missed foul?
+- **A typed comparison of fouls or player points against the book (not built).** Trigger: a game
+  where the sorted grid and the player line were used and a missed foul still got through.
+- **The player line on the live screen's player sheet (not built).** Trigger: the owner reaches
+  for a player's line mid-play, without leaving the live screen.
+- **No per-player line for an opponent kept wholly as No number.** Trigger: the other scorer asks
+  about one of those players in such a game.
+- **Two games against one opponent on one day export under the same filenames** when the team name
+  is blank (the browser adds `(1)`). The owner: not a big deal. Left alone.
+
 ## From the 2026-12-03 game (owner)
 
 An 18-51 loss on 1.4.0, the opponent with about 22 players.

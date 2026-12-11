@@ -371,3 +371,22 @@ test('Book audit: rows by number; a number opens the whole line; a quarter row f
   const usage = await downloadCsv(page, page.getByRole('button', exact('Usage CSV')));
   expect(Number(usage[1][usage[0].indexOf('late_adds')])).toBe(late.length);
 });
+
+test('Book audit: deleting the last No number play from its line closes the line for good; Undo does not reopen it (review, 2026-12-11)', async ({ page }) => {
+  const app = await startGame(page);
+  await app.opp(2);
+  await nav(page).getByRole('button', exact('Book')).click();
+  await page.getByRole('button', exact(`${OPPONENT} 2`)).click();
+  await row(page, 'No number').getByRole('button', exact('No number: whole line')).click();
+  await dialog(page).getByRole('button', exact('Q1: 2, 2 points, 0 fouls')).click();
+  await dialog(page).getByRole('list', exact('Plays')).getByRole('button').click();
+  await dialog(page).getByRole('button', exact('Delete')).click();
+  await dialog(page).getByRole('button', exact('Done')).click();
+  // The row is gone, so there is no line to return to.
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(row(page, 'No number')).toHaveCount(0);
+  // Undo brings the play and the row back; the line stays closed.
+  await page.getByRole('button', exact('Undo')).click();
+  await expect(row(page, 'No number')).toHaveCount(1);
+  await expect(dialog(page)).toHaveCount(0);
+});
