@@ -60,6 +60,10 @@ and 47-29.
     though the foul is in. Trigger: the owner dismisses a chip that was wrong.
   - The timeout clock (Experiments) covers the feedback line while open, so the chip waits behind
     it. Trigger: a foul missed during a timeout with the clock on.
+  - A double tap on a button at the foot of a sheet can land its second tap on the bottom bar
+    (Undo, Book, End Q, More) once the sheet closes. The free-throw sheet guards against it for
+    0.4 s; the other sheets (Done on a Book cell, the More menu) do not. Theoretical. Trigger: a
+    quarter ended, or a play undone, by a tap the owner did not mean.
   - **Before the next `/ux-audit` run:** `docs/ux-audit/scenario.md` event 50 scripts a shooting
     foul and expects no foul charged in Q4, and event 22's free throws come before event 23's
     foul. A persona shown the chip may add a foul and fail the end-state compare. Fix the
