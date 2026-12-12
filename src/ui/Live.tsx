@@ -9,7 +9,7 @@ import { EventSheet, Sheet, WhoseNumberSheet } from './EventSheet';
 import { SubSheet } from './SubSheet';
 import { subRowText, type SubStart } from './sub-logic';
 import { FeedbackLine } from './FeedbackLine';
-import { FtFoulSheet } from './FtFoulSheet';
+import { FtFoulSheet, SHEET_GUARD_MS } from './FtFoulSheet';
 import { dismissTrips, type FtTrip } from '../core/ft-fouls';
 import { ClockBand } from './ClockBand';
 import { newClock } from './clock-logic';
@@ -108,6 +108,13 @@ export function Live({ store }: { store: GameStore }) {
   }, [toast]);
   // The free-throw prompt's sheet: the trip its chip was showing when tapped.
   const [foulFor, setFoulFor] = useState<FtTrip | null>(null);
+  // Its buttons sit over the bottom bar (Undo, Book, End Q, More): for a moment after one of them closes
+  // it, the bar ignores taps, so the second tap of a double tap never ends a quarter or undoes the choice.
+  const [barHeld, setBarHeld] = useState(false);
+  const holdBar = () => {
+    setBarHeld(true);
+    setTimeout(() => setBarHeld(false), SHEET_GUARD_MS);
+  };
   const pick = (side: Side, p: Player | null) => {
     sheetOpenedWith.current = toast;
     setAsking(null);
@@ -170,12 +177,14 @@ export function Live({ store }: { store: GameStore }) {
   /** From the free-throw prompt: the same foul the row's Foul button records; an out player's own sheet and its warning instead. */
   const chargeFoul = (side: Side, p: Player | null) => {
     setFoulFor(null);
+    holdBar();
     if (p && quickAction(lineOf({ side, p })) === 'open') pick(side, p);
     else record(side, p, 'FOUL');
   };
   /** No foul to add: remembered on the game, undoable, no play and no plays count. */
   const noFoul = (trip: FtTrip) => {
     setFoulFor(null);
+    holdBar();
     update((g, now) => ({ game: dismissTrips(g, [trip], now), label: noFoulLabel(sideName(g, trip.fouler)), keepExports: true }), '');
   };
   /** The way back from Stop asking: one undoable entry for that team only, no play and no plays count (spec 8). */
@@ -337,7 +346,7 @@ export function Live({ store }: { store: GameStore }) {
         />
       )}
 
-      <nav class="space-y-2 border-t border-slate-700 bg-slate-950 p-2 pb-3">
+      <nav class={`space-y-2 border-t border-slate-700 bg-slate-950 p-2 pb-3 ${barHeld ? 'pointer-events-none' : ''}`}>
         <div class="grid grid-cols-4 gap-2">
           <button
             type="button"
@@ -407,7 +416,7 @@ export function Live({ store }: { store: GameStore }) {
           shooter={sideName(game, foulFor.shooter)}
           roster={rosterOf(game, foulFor.fouler)}
           onFoul={(p) => chargeFoul(foulFor.fouler, p)}
-          onOther={() => { const side = foulFor.fouler; setFoulFor(null); pick(side, null); }}
+          onOther={game.noNumbers?.[foulFor.fouler] ? undefined : () => { const side = foulFor.fouler; setFoulFor(null); pick(side, null); }}
           onNone={() => noFoul(foulFor)}
           onClose={() => setFoulFor(null)}
         />

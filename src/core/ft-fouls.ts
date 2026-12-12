@@ -11,6 +11,8 @@ export interface FtTrip {
   fouler: Side;
   /** The trip's free throws, in order. */
   ids: string[];
+  /** Where its first shot sits among the quarter's plays, so trips of both teams sort by when they happened. */
+  at: number;
   /** One foul per three shots, rounded up. */
   needed: number;
   explained: number;
@@ -66,7 +68,7 @@ export function ftTrips(g: Game): FtTrip[] {
         const got = isDismissed ? [] : fouls.filter((i) => !used.has(i) && (late || i >= start - FOUL_BEFORE_PLAYS)).slice(0, needed);
         got.forEach((i) => used.add(i));
         trips.push({
-          period, shooter, fouler, ids: shots.map((s) => s.id), needed, explained: got.length,
+          period, shooter, fouler, ids: shots.map((s) => s.id), at: start, needed, explained: got.length,
           dismissed: isDismissed, open: got.length < needed && !isDismissed,
         });
       };
@@ -78,7 +80,8 @@ export function ftTrips(g: Game): FtTrip[] {
       close();
     }
   }
-  return trips;
+  // Built team by team; returned in the order the trips happened.
+  return trips.sort((a, b) => a.period - b.period || a.at - b.at);
 }
 
 /** The trips still owed a foul, oldest first; with `period`, that quarter's only. */

@@ -458,6 +458,14 @@ describe('foulPrompt: the free-throw chip', () => {
     expect(foulPrompt({ ...g, endedAt: at.toISOString() })).toBeNull();
   });
 
+  it('asks about the trip just entered when both teams have one open (code review, 2026-12-11)', () => {
+    // We are Away. They shoot with no foul of ours; five plays later we shoot with no foul of theirs.
+    let g = theirFt(base());
+    for (let i = 0; i < 5; i++) g = appendEvent(g, { type: 'FG2', playerId: 'u1' }, at);
+    g = appendEvent(g, { type: 'FTM', playerId: 'u1' }, at);
+    expect(foulPrompt(g)!.chip).toBe('Home foul?');
+  });
+
   it('Decided 5: never in a game that keeps one team only', () => {
     const g = appendEvent(newGame(info, [{ id: 'u1', number: '1', name: '', pos: '' }], at), { type: 'FTM', playerId: 'u1' }, at);
     expect(foulPrompt(g)).toBeNull();

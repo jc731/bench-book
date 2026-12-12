@@ -110,6 +110,15 @@ describe('ftTrips', () => {
     expect(openTrips(g)).toEqual([]);
   });
 
+  // Found by the code review of this change: trips were listed team by team, so the chip, which takes
+  // the newest open trip, could name the wrong team when both had one in a quarter.
+  it('trips of both teams come in the order they happened, so the newest open one is the last', () => {
+    const g = quarter(game(), 1, ['u FG2', 't FTM', 'u FG2', 't FG2', 'u FG2', 't FG2', 'u FTM']);
+    expect(openTrips(g).map((t) => t.shooter)).toEqual(['them', 'us']);
+    const h = quarter(game(), 1, ['t FG2', 'u FTM', 't FG2', 'u FG2', 't FG2', 'u FG2', 't FTM']);
+    expect(openTrips(h).map((t) => t.shooter)).toEqual(['us', 'them']);
+  });
+
   it('a dismissed trip takes no foul, so a later foul still explains the trip after it (critique 5)', () => {
     let g = quarter(game(), 1, ['t FG2', 't FTM', 'u FG2', 't FTM']);
     g = dismissTrips(g, [openTrips(g)[0]], now);
