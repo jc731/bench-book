@@ -8,11 +8,13 @@ import { isLateAdd } from '../core/late';
 import type { Player, Side } from '../core/types';
 import { EventSheet, Sheet } from './EventSheet';
 import { FeedbackLine } from './FeedbackLine';
-import { NO_NUMBER, feedbackLine, namedWho, outReason, type PlayType, type Toast } from './live-logic';
+import { NO_FOUL_TO_ADD, NO_NUMBER, feedbackLine, namedWho, noFoulLabel, outReason, type PlayType, type Toast } from './live-logic';
+import { dismissTrips } from '../core/ft-fouls';
 import { addFeedback, addToCell } from './stats-logic';
 import { Log } from './Log';
 import {
   MISMATCH_HINT, appHasText, comparePanel, isMismatch, savedCheckText, theirScoreLineIfRecorded, foulSidesOf, sawMismatch, checkTabs, playersHeading, quarterPlayerRows, parseScore, reconcileDraftToSave, statusChipText,
+  ftFoulLines,
 } from './reconcile-logic';
 import type { GameStore } from './store';
 
@@ -228,6 +230,22 @@ export function Reconcile({ store }: { store: GameStore }) {
           </div>
         )}
         {theirs && <p class={theirs.warn ? 'font-semibold text-amber-300' : 'text-slate-300'} data-testid="compare-opp">{theirs.text}</p>}
+
+        {/* Free throws no foul explains (spec 2026-12-11 ft-no-foul, Decided 4): a caution only, never part of Save. */}
+        {ftFoulLines(game, period).map((l) => (
+          <div key={l.fouler} class="rounded-lg border border-amber-400 px-3 py-2" data-testid="ft-foul-line">
+            <p class="font-semibold text-amber-300">{l.text}</p>
+            <p class="mt-1 text-sm text-slate-300">Add the missing foul with Add play below, or:</p>
+            <button
+              type="button"
+              class="mt-2 min-h-11 w-full rounded-lg border border-slate-500 px-4 font-semibold"
+              aria-label={`${NO_FOUL_TO_ADD} (${sideName(game, l.fouler)})`}
+              onClick={() => update((g, now) => ({ game: dismissTrips(g, l.trips, now), label: noFoulLabel(sideName(g, l.fouler)), keepExports: true }), '')}
+            >
+              {NO_FOUL_TO_ADD}
+            </button>
+          </div>
+        ))}
 
         {/* Always offered: a missed foul never moves the score, so it is caught here after the score matches. */}
         <section aria-label="Plays to fix">

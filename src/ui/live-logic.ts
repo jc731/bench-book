@@ -6,6 +6,7 @@ import type { Lineup } from '../core/lineup';
 import { rosterOf, sideName } from '../core/events';
 import { derive } from '../core/derive';
 import { defaultOpponent } from '../core/opponent';
+import { openTrips, type FtTrip } from '../core/ft-fouls';
 
 export type TeamTag = 'Home' | 'Away';
 
@@ -257,6 +258,7 @@ export type Toast = { text: string; canUndo: boolean; canRedo?: boolean };
 
 /** The prompt chip on the feedback line: `chip` is what it shows, `text` the full prompt (its accessible name). */
 export type Prompt =
+  | { kind: 'foul'; trip: FtTrip; text: string; chip: string }
   | { kind: 'check'; period: number; text: string; chip: string }
   | { kind: 'export'; text: string; chip: string };
 
@@ -268,18 +270,40 @@ export type Feedback = { entry: { text: string; undoable: boolean; redoable: boo
 
 export const NOT_EXPORTED_CHIP = 'Not exported';
 
-/** The line's two parts. The chip is the check prompt, else the not-exported warning. */
-export function feedbackLine(banner: Banner | null, unexported: string | null, toast: Toast | null, tip: string | null = null): Feedback {
+/**
+ * The free-throw prompt (spec 2026-12-11 ft-no-foul, Decided 3): the newest trip of the current quarter
+ * still owed a foul, or null. The chip names the team that would be charged: `Away foul?`.
+ */
+export function foulPrompt(g: Game): Extract<Prompt, { kind: 'foul' }> | null {
+  if (g.endedAt) return null;
+  const open = openTrips(g, g.currentPeriod);
+  const trip = open[open.length - 1];
+  if (!trip) return null;
+  const fouler = sideName(g, trip.fouler);
+  return {
+    kind: 'foul', trip, chip: `${fouler} foul?`,
+    text: `${sideName(g, trip.shooter)} shot free throws with no ${fouler} foul. Add the foul?`,
+  };
+}
+
+export const NO_FOUL_TO_ADD = 'No foul to add';
+export const noFoulLabel = (tag: string) => `No ${tag} foul to add for those free throws`;
+
+/** The line's two parts. The chip is the free-throw prompt, else the check prompt, else the not-exported warning. */
+export function feedbackLine(
+  banner: Banner | null, unexported: string | null, toast: Toast | null, tip: string | null = null,
+  foul: Extract<Prompt, { kind: 'foul' }> | null = null,
+): Feedback {
   const entry = toast
     ? { text: toast.text, undoable: toast.canUndo, redoable: Boolean(toast.canRedo) }
     : tip
       ? { text: tip, undoable: false, redoable: false }
       : null;
-  const prompt: Prompt | null = banner
+  const prompt: Prompt | null = foul ?? (banner
     ? { kind: 'check', period: banner.period, text: banner.text, chip: `Check ${periodLabel(banner.period)}` }
     : unexported
       ? { kind: 'export', text: unexported, chip: NOT_EXPORTED_CHIP }
-      : null;
+      : null);
   return { entry, prompt };
 }
 

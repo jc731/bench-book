@@ -49,6 +49,21 @@ and 47-29.
   owner expects the player line to hold more per-player things later; nothing is built for that.
   Follow up after the first game on it: was the line used to answer the other scorer, and did the
   sorted grid catch a missed foul?
+- **Free throws with no foul (built, 1.7).** A chip on the live feedback line and an amber box on
+  the quarter check. Spec: `docs/superpowers/specs/2026-12-11-ft-no-foul-design.md`. Follow up
+  after the 2026-12-12 game: did the chip show when a foul was missed, did it ever show wrongly,
+  and was it in the way? Limits, each with its trigger:
+  - Any later foul by that team in the quarter clears an unexplained trip, and so does an ordinary
+    foul within three plays before it. Trigger to tighten: a Plays CSV with a free-throw trip whose
+    foul the book has and the app lacks, and no chip seen.
+  - Free throws caught up several plays after their foul (same quarter, entered live) show a chip
+    though the foul is in. Trigger: the owner dismisses a chip that was wrong.
+  - The timeout clock (Experiments) covers the feedback line while open, so the chip waits behind
+    it. Trigger: a foul missed during a timeout with the clock on.
+  - **Before the next `/ux-audit` run:** `docs/ux-audit/scenario.md` event 50 scripts a shooting
+    foul and expects no foul charged in Q4, and event 22's free throws come before event 23's
+    foul. A persona shown the chip may add a foul and fail the end-state compare. Fix the
+    scenario's expected fouls first.
 - **A typed comparison of fouls or player points against the book (not built).** Trigger: a game
   where the sorted grid and the player line were used and a missed foul still got through.
 - **The player line on the live screen's player sheet (not built).** Trigger: the owner reaches

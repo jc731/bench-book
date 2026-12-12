@@ -9,6 +9,8 @@ import { EventSheet, Sheet, WhoseNumberSheet } from './EventSheet';
 import { SubSheet } from './SubSheet';
 import { subRowText, type SubStart } from './sub-logic';
 import { FeedbackLine } from './FeedbackLine';
+import { FtFoulSheet } from './FtFoulSheet';
+import { dismissTrips, type FtTrip } from '../core/ft-fouls';
 import { ClockBand } from './ClockBand';
 import { newClock } from './clock-logic';
 import { loadPrefs, savePrefs } from '../core/storage';
@@ -17,6 +19,7 @@ import {
   BENCH_TECH_TEXT, END_GUARD_MS, TAKE_ANYWAY, halfName, endTapAllowed, namedWho, endChoices, endMain, endPeriodLabel, endSlot, feedbackLine, foulLabel, playLabel, playToast, reconcileBanner,
   outReason, subLabel, timeoutLabel, timeoutsLeft, undoAriaLabel, zeroTimeoutWarning, type PlayType, type Toast,
   ROW_TIP, isDoubleTap, quickAction, quickKey, type QuickPlay, type QuickTap,
+  foulPrompt, noFoulLabel,
 } from './live-logic';
 import { validateRoster } from './roster';
 import { QUARTER_CHECK_TEXT, checkAfterEnd, latestFinishedPeriod, notExportedText, quarterChecksAvailable } from './reconcile-logic';
@@ -103,6 +106,8 @@ export function Live({ store }: { store: GameStore }) {
   useEffect(() => {
     if (toast && tip) setTip(null);
   }, [toast]);
+  // The free-throw prompt's sheet: the trip its chip was showing when tapped.
+  const [foulFor, setFoulFor] = useState<FtTrip | null>(null);
   const pick = (side: Side, p: Player | null) => {
     sheetOpenedWith.current = toast;
     setAsking(null);
@@ -161,6 +166,17 @@ export function Live({ store }: { store: GameStore }) {
     }
     record(side, p, type);
     if (!isFt(type)) setPicked(null);
+  };
+  /** From the free-throw prompt: the same foul the row's Foul button records; an out player's own sheet and its warning instead. */
+  const chargeFoul = (side: Side, p: Player | null) => {
+    setFoulFor(null);
+    if (p && quickAction(lineOf({ side, p })) === 'open') pick(side, p);
+    else record(side, p, 'FOUL');
+  };
+  /** No foul to add: remembered on the game, undoable, no play and no plays count. */
+  const noFoul = (trip: FtTrip) => {
+    setFoulFor(null);
+    update((g, now) => ({ game: dismissTrips(g, [trip], now), label: noFoulLabel(sideName(g, trip.fouler)), keepExports: true }), '');
   };
   /** The way back from Stop asking: one undoable entry for that team only, no play and no plays count (spec 8). */
   const askAgain = () => {
@@ -263,7 +279,7 @@ export function Live({ store }: { store: GameStore }) {
 
   const end = endSlot(period, Boolean(game.endedAt));
   const unexported = notExportedText(game, new Date());
-  const line = feedbackLine(banner, unexported, toast, tip);
+  const line = feedbackLine(banner, unexported, toast, tip, foulPrompt(game));
   // Home light and Away dark, always. Home sits on the left unless "Our team on the left" is on
   // (Experiments), which puts ours there whether Home or Away; the strip follows the halves.
   const home = homeSide(game);
@@ -316,7 +332,7 @@ export function Live({ store }: { store: GameStore }) {
         <FeedbackLine
           line={line}
           class="shrink-0 border-t border-slate-600"
-          onPrompt={(p) => (p.kind === 'check' ? openReconcile(p.period, 'live') : openEnd())}
+          onPrompt={(p) => (p.kind === 'foul' ? setFoulFor(p.trip) : p.kind === 'check' ? openReconcile(p.period, 'live') : openEnd())}
           onRedo={redoLive}
         />
       )}
@@ -383,6 +399,17 @@ export function Live({ store }: { store: GameStore }) {
           start={subbing.start}
           onRecord={(ins, outs) => recordSubs(subbing.side, ins, outs)}
           onClose={() => setSubbing(null)}
+        />
+      )}
+      {foulFor && (
+        <FtFoulSheet
+          fouler={sideName(game, foulFor.fouler)}
+          shooter={sideName(game, foulFor.shooter)}
+          roster={rosterOf(game, foulFor.fouler)}
+          onFoul={(p) => chargeFoul(foulFor.fouler, p)}
+          onOther={() => { const side = foulFor.fouler; setFoulFor(null); pick(side, null); }}
+          onNone={() => noFoul(foulFor)}
+          onClose={() => setFoulFor(null)}
         />
       )}
       {sheet === 'bench' && (

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { PeriodCheck } from '../core/reconcile';
 import {
   TAKE_ANYWAY, namedWho, UNDO_CLEARED_LABEL, benchTechLabel, bonusText, timeoutButtonText, timeoutsLeft, who, zeroTimeoutWarning, countText, endChoices, endMain, techText, endPeriodLabel, endSlot, feedbackLine, foulLabel, foulOutLabel, playToast, subLabel, teamFoulsWarn, mayEndGame, oppLabel, playLabel, reconcileBanner, timeoutLabel,
-  END_GUARD_MS, endTapAllowed, stripPeriodText, subButtonText, undoAriaLabel,
+  END_GUARD_MS, endTapAllowed, stripPeriodText, subButtonText, undoAriaLabel, foulPrompt,
 } from './live-logic';
 import type { Lineup } from '../core/lineup';
 import {
@@ -431,5 +431,35 @@ describe('the more band', () => {
     expect(bandTapAllowed(false, 1000, 1499)).toBe(false);
     expect(bandTapAllowed(false, 1000, 1500)).toBe(true);
     expect(bandTapAllowed(false, null, 1)).toBe(true);
+  });
+});
+
+// Spec docs/superpowers/specs/2026-12-11-ft-no-foul-design.md, Decided 3 and 5.
+describe('foulPrompt: the free-throw chip', () => {
+  const info = { team: 'Maple Hill', opponent: 'Cedar Run', date: '2026-12-11', homeAway: 'away' as const, coach: '', scorer: '', timer: '' };
+  const at = new Date('2026-12-11T18:00:00Z');
+  const base = () => newGame(info, [{ id: 'u1', number: '1', name: '', pos: '' }], at, [{ id: 't1', number: '9', name: '', pos: '' }]);
+  const theirFt = (g: Game) => appendEvent(g, { type: 'FTM', side: 'them', playerId: 't1' }, at);
+
+  it('names the team to charge, and yields to nothing: it leads the check and export chips', () => {
+    const g = theirFt(base());
+    const p = foulPrompt(g)!;
+    // We are Away and they (Home) shot: the foul would be ours.
+    expect(p.chip).toBe('Away foul?');
+    expect(p.text).toBe('Home shot free throws with no Away foul. Add the foul?');
+    expect(feedbackLine({ period: 1, text: 'Check Q1' }, 'not exported', null, null, p).prompt).toBe(p);
+    expect(feedbackLine({ period: 1, text: 'Check Q1' }, null, null, null, null).prompt).toMatchObject({ kind: 'check' });
+  });
+
+  it('is gone once the foul is in, in a later quarter, and after End game (critique 1)', () => {
+    const g = theirFt(base());
+    expect(foulPrompt(appendEvent(g, { type: 'FOUL', playerId: 'u1' }, at))).toBeNull();
+    expect(foulPrompt({ ...g, currentPeriod: 2 })).toBeNull();
+    expect(foulPrompt({ ...g, endedAt: at.toISOString() })).toBeNull();
+  });
+
+  it('Decided 5: never in a game that keeps one team only', () => {
+    const g = appendEvent(newGame(info, [{ id: 'u1', number: '1', name: '', pos: '' }], at), { type: 'FTM', playerId: 'u1' }, at);
+    expect(foulPrompt(g)).toBeNull();
   });
 });

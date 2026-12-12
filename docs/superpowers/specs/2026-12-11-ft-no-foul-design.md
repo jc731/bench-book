@@ -22,7 +22,7 @@ clear by itself when the foul arrives. There is a game on 2026-12-12 to try it a
 - No rule engine: no bonus logic, no count of shots owed, no check that the right player shot.
 - It never blocks or delays a play, never changes a check's status or the Book CSV, and never
   records anything the scorer did not tap.
-- Not for a game that keeps one team only (no plays recorded for the other team).
+- Not for a game that keeps one team only (no roster and no plays for the other team).
 
 ## Approaches
 
@@ -58,7 +58,7 @@ clear by itself when the foul arrives. There is a game on 2026-12-12 to try it a
    `Home shot 3 free-throw trips in Q1; Away fouls explain 1.` with a **No foul to add** button
    that dismisses that quarter's unexplained trips for that team. A foul added from the check or a
    Book cell counts (it is later in the quarter). The line never affects Save or the check's status.
-5. Only when the game has at least one play recorded for the other team.
+5. Only when the game keeps both teams: the other team has a roster or at least one play.
 6. How-to gains two sentences; `CHANGELOG.md` a bullet; the release is a minor (on by default).
 
 ## Invariants
@@ -80,3 +80,27 @@ clear by itself when the foul arrives. There is a game on 2026-12-12 to try it a
 
 The sheet's layout (it should look like the existing team pickers), exact wording of the chip's
 accessible name, where the detector's module lives, and the How-to wording.
+
+## From the critique and the build (2026-12-11)
+
+Changed:
+
+- The check's line counts fouls, not trips: `Home's free throws in Q1 are missing 2 Away fouls.`
+  "Away fouls explain 1" read as a contradiction beside the team-foul count on the same page, and
+  four shots in a row are one run but two fouls.
+- A dismissed trip takes no foul from the trips after it.
+- A free throw added to a finished quarter sits at that quarter's end whatever its real moment, so
+  a trip made only of late adds may take any unused foul of the quarter.
+- The sheet has **Another number**, which opens the team's own play sheet, for a player not listed.
+- No chip once the game has ended (the last quarter stays "current" after End game); the check
+  carries it.
+- No foul to add keeps the export marks: it changes no CSV.
+- Invariant 4 also replays the 2026-12-03 game (three Away fouls missing: two in Q2, one in Q3).
+  Its oracle is the games' Plays CSVs and the owner's account that the book had those fouls.
+- Invariant 5 is not a test: nothing connects the detector to `checkPeriod` or the Book CSV, so a
+  test of it could not fail. The e2e saves a check as matched with a line dismissed.
+
+Known limits, recorded with their triggers in `docs/backlog.md`: the "any later foul" gap
+(Decided 2); the timeout clock (an experiment) takes the feedback line's place while open, so the
+chip waits behind it; `docs/ux-audit/scenario.md` scripts a shooting foul with no foul charged
+(event 50), which a persona shown the chip may now add.

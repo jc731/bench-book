@@ -94,6 +94,11 @@ export interface Game {
    */
   noNumbers?: Partial<Record<Side, boolean>>;
   /**
+   * Free throws the scorer said have no foul to add (the ids of the trip's shots): `ftTrips` stops
+   * asking about a trip holding one of them. Absent means none.
+   */
+  ftNoFoul?: string[];
+  /**
    * Deliberate substitutions, both teams, anchored among the plays by `order`. Not plays: never in the
    * CSVs, the Log or any count. Absent in games saved before 0.9; readers treat absent as [].
    */

@@ -4,6 +4,7 @@ import { hoursUntilPurge } from '../core/storage';
 import { checkPeriod, isExported, type PeriodCheck, type PeriodStatus } from '../core/reconcile';
 import { sideName } from '../core/events';
 import { statsGrid } from './stats-logic';
+import { ftTrips, type FtTrip } from '../core/ft-fouls';
 import type { ExportKind, Game, PeriodRecord, Side } from '../core/types';
 
 /** The saved check's anchor values a live comparison needs (see `checkPeriod`). */
@@ -233,4 +234,23 @@ export function quarterPlayerRows(
     fouls: i < 0 ? 0 : r.cells[i].fouls,
     gameFouls: r.fouls,
   }));
+}
+
+/**
+ * The check's free-throw lines (spec 2026-12-11 ft-no-foul, Decided 4): one per team still owing a foul
+ * in `period`, Home's fouls first: `Home's free throws in Q1 are missing 2 Away fouls.` The count is
+ * fouls, not trips (four shots in a row need two). `trips` are the ones owed, for the No foul to add button.
+ */
+export function ftFoulLines(g: Game, period: number): { fouler: Side; text: string; trips: FtTrip[] }[] {
+  const owed = ftTrips(g).filter((t) => t.period === period && t.open);
+  return foulSidesOf(g).flatMap((fouler) => {
+    const trips = owed.filter((t) => t.fouler === fouler);
+    if (trips.length === 0) return [];
+    const n = trips.reduce((a, t) => a + t.needed - t.explained, 0);
+    const shooter = sideName(g, fouler === 'us' ? 'them' : 'us');
+    return [{
+      fouler, trips,
+      text: `${shooter}'s free throws in ${periodLabel(period)} are missing ${n} ${sideName(g, fouler)} ${n === 1 ? 'foul' : 'fouls'}.`,
+    }];
+  });
 }
