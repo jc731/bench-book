@@ -5,6 +5,8 @@ All notable changes to Bench Book are listed here, in the
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-11
+
 - Free throws with no foul: when a team shoots free throws and the other team has no foul to explain them (within three plays before the shots, or any time after them in that quarter), a chip on the live screen's feedback line asks, for example `Away foul?`. It never blocks a play and goes away when the foul is entered the usual way. Tapping it lists that team's numbers, No number and Another number to charge the foul, or No foul to add to stop asking about those shots (Undo brings it back). While it shows it takes the place of the quarter-check reminder, which returns after; ⋯ → Quarter checks still opens the checks. Only in games that keep both teams.
 - The quarter check shows an amber box when that quarter's free throws are still missing a foul, for example `Home's free throws in Q1 are missing 2 Away fouls.`, with No foul to add. It never changes the check's status or what Save does.
 
