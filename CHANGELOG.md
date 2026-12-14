@@ -5,6 +5,8 @@ All notable changes to Bench Book are listed here, in the
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-14
+
 - The timeout clock is out of Experiments and always on: taking a timeout opens its 60 or 30 second clock. It still starts only when you tap Start, never blocks a play, and closes itself (10 seconds after 0, or 2 minutes after your last tap if it isn't running).
 - Your team is always on the left of the live screen and first in the Book, home or away, as in the paper book; the setting for it is gone. Home keeps light rows and Away dark ones. On an away game the score at the top now reads yours first, for example `Away 2, Home 0`.
 - Experiments now holds only Team colors.
