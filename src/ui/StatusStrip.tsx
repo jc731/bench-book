@@ -8,7 +8,7 @@ export interface StripSide {
 }
 
 interface Props {
-  /** The team whose half is on the left (Home, or ours with "Our team on the left" on), then the right. */
+  /** The team whose half is on the left (ours, home or away), then the right. */
   left: StripSide;
   right: StripSide;
   period: number;

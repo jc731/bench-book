@@ -133,10 +133,6 @@ export function clearRoster(s: Storage, keys: StorageKeys = REAL): void {
 
 export interface Prefs {
   trackOpponentTaps: boolean;
-  /** D15: the Experiments page's Timeout clock, off by default. Prefs saved before 0.10 lack it and read off. */
-  timeoutClock: boolean;
-  /** Our team's half on the left of Live (and first in the Book), whether Home or Away. Off: Home left. */
-  usLeft: boolean;
   /** 1.1: the one-time row tip (ROW_TIP) has been shown. */
   rowTipShown: boolean;
   /** Team colors experiment (1.5.1): a color id for our half and theirs, or null for none (today's look). */
@@ -146,17 +142,17 @@ export interface Prefs {
 
 /** Each field is read on its own, so a missing or wrong-typed one falls back without dropping the others. */
 export function loadPrefs(s: Storage, keys: StorageKeys = REAL): Prefs {
-  const fallback: Prefs = { trackOpponentTaps: false, timeoutClock: false, usLeft: false, rowTipShown: false, usColor: null, themColor: null };
+  const fallback: Prefs = { trackOpponentTaps: false, rowTipShown: false, usColor: null, themColor: null };
   const raw = safeRead(s, keys.prefs);
   if (raw === null) return fallback;
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown> | null;
-    const flag = (k: 'trackOpponentTaps' | 'timeoutClock' | 'usLeft' | 'rowTipShown') =>
+    const flag = (k: 'trackOpponentTaps' | 'rowTipShown') =>
       (typeof parsed?.[k] === 'boolean' ? (parsed[k] as boolean) : fallback[k]);
     // Any string is kept; the UI treats an id not in the palette as no color (teamColor).
     const color = (k: 'usColor' | 'themColor') => (typeof parsed?.[k] === 'string' ? (parsed[k] as string) : null);
     return {
-      trackOpponentTaps: flag('trackOpponentTaps'), timeoutClock: flag('timeoutClock'), usLeft: flag('usLeft'), rowTipShown: flag('rowTipShown'),
+      trackOpponentTaps: flag('trackOpponentTaps'), rowTipShown: flag('rowTipShown'),
       usColor: color('usColor'), themColor: color('themColor'),
     };
   } catch {

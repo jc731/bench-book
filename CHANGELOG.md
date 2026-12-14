@@ -5,6 +5,10 @@ All notable changes to Bench Book are listed here, in the
 
 ## [Unreleased]
 
+- The timeout clock is out of Experiments and always on: taking a timeout opens its 60 or 30 second clock. It still starts only when you tap Start, never blocks a play, and closes itself (10 seconds after 0, or 2 minutes after your last tap if it isn't running).
+- Your team is always on the left of the live screen and first in the Book, home or away, as in the paper book; the setting for it is gone. Home keeps light rows and Away dark ones. On an away game the score at the top now reads yours first, for example `Away 2, Home 0`.
+- Experiments now holds only Team colors.
+
 ## [1.7.0] - 2026-12-11
 
 - Free throws with no foul: when a team shoots free throws and the other team has no foul to explain them (within three plays before the shots, or any time after them in that quarter), a chip on the live screen's feedback line asks, for example `Away foul?`. It never blocks a play and goes away when the foul is entered the usual way. Tapping it lists that team's numbers, No number and Another number to charge the foul, or No foul to add to stop asking about those shots (Undo brings it back). While it shows it takes the place of the quarter-check reminder, which returns after; ⋯ → Quarter checks still opens the checks. Only in games that keep both teams.

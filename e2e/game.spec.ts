@@ -734,13 +734,15 @@ const bgLightness = (l: Locator) =>
 
 const scrolls = (l: Locator) => l.evaluate((el) => el.scrollHeight > el.clientHeight);
 
-test('both halves: Home left and light, Away right and dark, US tag on our side', async ({ page }) => {
+test('both halves: ours on the left, Home light and Away dark, US tag on our side', async ({ page }) => {
   for (const away of [false, true]) {
     await twoTeamGame(page, { away });
     const app = ui(page);
     const home = app.half('Home');
     const visitors = app.half('Away');
-    expect((await home.boundingBox())!.x).toBeLessThan((await visitors.boundingBox())!.x);
+    // Ours on the left, home or away (owner, 2026-12-14; was Home left).
+    const [l, r] = away ? [visitors, home] : [home, visitors];
+    expect((await l.boundingBox())!.x).toBeLessThan((await r.boundingBox())!.x);
     // The row carries the fill (1.1): the number area inside it is transparent.
     const [homeNo, awayNo] = away ? ['50', '10'] : ['10', '50'];
     expect(await bgLightness(app.row('Home', homeNo))).toBeGreaterThan(0.8);
@@ -759,25 +761,15 @@ test('both halves: Home left and light, Away right and dark, US tag on our side'
   }
 });
 
-test('Our team on the left (Experiments): an away game puts ours left, colors stay with Home/Away, the strip follows', async ({ page }) => {
-  // Owner request 2026-11-23: Home/Away stays left/right by default; the switch puts our team on the left.
+test('our team is on the left home or away; the light and dark rows stay with Home/Away, the strip follows', async ({ page }) => {
+  // Owner, 2026-12-14: ours on the left always, as the paper book has it (was a setting, off by default).
   await twoTeamGame(page, { away: true });
   const app = ui(page);
   const x = async (side: Side) => (await app.half(side).boundingBox())!.x;
-  expect(await x('Home')).toBeLessThan(await x('Away')); // default: Home left, even on an away night
+  expect(await x('Away')).toBeLessThan(await x('Home')); // ours (Away) on the left
   await app.half('Away').getByRole('button', { name: /^#10,/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: '+2', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByLabel('Score Home 0, Away 2')).toHaveText('0–2');
-
-  await page.getByRole('navigation').getByRole('button', { name: 'More', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Experiments', exact: true }).click();
-  const toggle = page.getByRole('switch', { name: 'Our team on the left', exact: true });
-  await expect(toggle).toHaveAttribute('aria-checked', 'false');
-  await toggle.click();
-  await page.getByRole('button', { name: 'Back', exact: true }).click();
-
-  expect(await x('Away')).toBeLessThan(await x('Home')); // ours (Away) now left
   await expect(page.getByLabel('Score Away 2, Home 0')).toHaveText('2–0');
   expect(await bgLightness(app.row('Away', '10'))).toBeLessThan(0.3); // Away stays dark
   expect(await bgLightness(app.row('Home', '50'))).toBeGreaterThan(0.8); // Home stays light
@@ -1377,7 +1369,7 @@ test('a benched player in foul trouble: their rest-fill row keeps a readable amb
   }
 });
 
-test('the strip: score home–away, team fouls per half, the bonus badge over the team that shoots', async ({ page }) => {
+test('the strip: score ours–theirs, team fouls per half, the bonus badge over the team that shoots', async ({ page }) => {
   await twoTeamGame(page, { ours: 5 });
   const app = ui(page);
   const strip = page.getByRole('banner');
@@ -1395,11 +1387,12 @@ test('the strip: score home–away, team fouls per half, the bonus badge over th
   expect(b.x).toBeGreaterThanOrEqual(away.x);
   expect(b.x + b.width).toBeLessThanOrEqual(away.x + away.width);
 
-  // On an away game the score still reads home–away: our +2 is the second number.
+  // On an away game the strip follows the halves: ours (Away) is the first number (owner, 2026-12-14;
+  // was home–away, our +2 the second number).
   await page.evaluate(() => localStorage.clear());
   await twoTeamGame(page, { away: true });
   await tap(page, card(page, '10', 'Player 1'), '+2');
-  await expect(strip.getByLabel('Score Home 0, Away 2')).toBeVisible();
+  await expect(strip.getByLabel('Score Away 2, Home 0')).toBeVisible();
 });
 
 test("each half records for its own team: + Play, their cards, Bench and timeouts", async ({ page }) => {
@@ -1721,6 +1714,7 @@ test('a timeout at zero is guarded: grayed, a warning, Cancel records nothing, T
   await zero.click();
   await dialog.getByRole('button', { name: 'Take one anyway', exact: true }).click();
   await expect(dialog).toHaveCount(0);
+  await app.closeClock();
   await expect(page.getByTestId('feedback-text')).toHaveText('Away timeout (Full)');
   await expect(zero).toBeVisible(); // still Full: 0, never below
   expect(await logged()).toBe(4);

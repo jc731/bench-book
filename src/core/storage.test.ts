@@ -277,11 +277,11 @@ describe('migrateGame (checks typed per quarter before game totals)', () => {
 });
 
 describe('prefs', () => {
-  // Changed for usLeft (0.12.1): Prefs gained `usLeft`, off by default, so each expected shape carries it.
-  // Changed for Task 6: Prefs gained `timeoutClock` (D15), so each expected shape carries it.
+  // Changed for 1.8 (owner, 2026-12-14): the timeout clock and our team on the left are standard, so
+  // Prefs lost `timeoutClock` and `usLeft` and each expected shape dropped them.
   // Changed for team colors (1.5.1): Prefs gained usColor and themColor, null by default.
-  const off = { trackOpponentTaps: false, timeoutClock: false, usLeft: false, rowTipShown: false, usColor: null, themColor: null };
-  it('defaults to not keeping the opponent score and the clock off (D15)', () => {
+  const off = { trackOpponentTaps: false, rowTipShown: false, usColor: null, themColor: null };
+  it('defaults to not keeping the opponent score, the tip not shown and no colors', () => {
     expect(loadPrefs(new FakeStorage())).toEqual(off);
   });
   it('round-trips true and then false', () => {
@@ -298,20 +298,11 @@ describe('prefs', () => {
     s.setItem(PREFS_KEY, '{"trackOpponentTaps":"yes"}');
     expect(loadPrefs(s)).toEqual(off);
   });
-  it('Review Focus 1: prefs saved before 0.10 load with the clock off, keeping their own field', () => {
+  it('prefs saved before 1.8 load without their timeoutClock and usLeft, keeping the other fields', () => {
+    // Source: the 1.8 change itself; the stored shape is what 1.7 wrote (savePrefs of the old Prefs).
     const s = new FakeStorage();
-    s.setItem(PREFS_KEY, '{"trackOpponentTaps":false}');
-    expect(loadPrefs(s)).toEqual(off);
-    s.setItem(PREFS_KEY, '{"trackOpponentTaps":true}');
-    expect(loadPrefs(s)).toEqual({ ...off, trackOpponentTaps: true });
-  });
-  it('a saved timeoutClock true round-trips (D15)', () => {
-    const s = new FakeStorage();
-    savePrefs(s, { ...off, timeoutClock: true });
-    expect(loadPrefs(s)).toEqual({ ...off, timeoutClock: true });
-  });
-  it('a wrong-typed timeoutClock is off and does not drop the other field', () => {
-    const s = new FakeStorage();
+    s.setItem(PREFS_KEY, '{"trackOpponentTaps":true,"timeoutClock":true,"usLeft":false,"rowTipShown":true,"usColor":"maroon","themColor":null}');
+    expect(loadPrefs(s)).toEqual({ trackOpponentTaps: true, rowTipShown: true, usColor: 'maroon', themColor: null });
     s.setItem(PREFS_KEY, '{"trackOpponentTaps":true,"timeoutClock":"on"}');
     expect(loadPrefs(s)).toEqual({ ...off, trackOpponentTaps: true });
   });
@@ -320,19 +311,12 @@ describe('prefs', () => {
     s.setItem(PREFS_KEY, '{"rowTipShown":true}');
     expect(loadPrefs(s)).toEqual({ ...off, rowTipShown: true });
   });
-  it('usLeft: off by default (Home left), a saved true round-trips, old prefs read off', () => {
-    const s = new FakeStorage();
-    savePrefs(s, { ...off, usLeft: true });
-    expect(loadPrefs(s).usLeft).toBe(true);
-    s.setItem(PREFS_KEY, '{"trackOpponentTaps":false,"timeoutClock":true}');
-    expect(loadPrefs(s)).toEqual({ ...off, timeoutClock: true });
-  });
   it('team colors: none by default, a saved id round-trips, a wrong type reads none (1.5.1)', () => {
     const s = new FakeStorage();
     savePrefs(s, { ...off, usColor: 'maroon', themColor: 'gold' });
     expect(loadPrefs(s)).toEqual({ ...off, usColor: 'maroon', themColor: 'gold' });
-    s.setItem(PREFS_KEY, '{"usLeft":true,"usColor":3,"themColor":null}');
-    expect(loadPrefs(s)).toEqual({ ...off, usLeft: true });
+    s.setItem(PREFS_KEY, '{"rowTipShown":true,"usColor":3,"themColor":null}');
+    expect(loadPrefs(s)).toEqual({ ...off, rowTipShown: true });
   });
 });
 

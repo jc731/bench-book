@@ -25,7 +25,7 @@ export const HOWTO_SECTIONS: HowtoSection[] = [
     id: 'play',
     title: 'Record a play',
     body: [
-      'Home is on the left with light rows, Away on the right with dark ones, and a small US tag marks your team. To keep your team on the left home or away, turn on ⋯ → Experiments → Our team on the left. A team name you entered shows at the top of its half, under Home or Away.',
+      'Your team is on the left, home or away, with a small US tag, and the other team is on the right, as in the paper book. Home has light rows and Away dark ones. A team name you entered shows at the top of its half, under Home or Away.',
       'Each player is a row with their number, so there are no names on the screen. +2 and Foul are one tap on the row. Tap the number, small gray points beside it, for everything else: +3, free throws, a tech, fixes and subs. The list scrolls when a team has more rows than fit: a gray ⌄ N more band at its foot says how many rows are below, and a tap on it scrolls down. The line above the bar names the team, for example #4 (Home) +2.',
     ],
   },
@@ -55,7 +55,7 @@ export const HOWTO_SECTIONS: HowtoSection[] = [
     id: 'timeouts',
     title: 'Timeouts and bench techs',
     body: [
-      "Each team's timeouts are the buttons under its Tech button: Full: 3 means three full ones left, and OT: 1 shows in overtime. One tap takes one. At 0 the button is grayed; a tap asks first, and Take one anyway records it.",
+      "Each team's timeouts are the buttons under its Tech button: Full: 3 means three full ones left, and OT: 1 shows in overtime. One tap takes one. At 0 the button is grayed; a tap asks first, and Take one anyway records it. A timeout opens a clock above the bottom bar, 60 seconds for a full one, 30 for a 30: tap Start when play stops. It turns amber for the last half and reads Time at 0, then closes itself 10 seconds after 0, or 2 minutes after your last tap if it is not running; × closes it sooner. Nothing is blocked while it shows.",
       "Bench and coach techs go on that team's Tech button, beside + Play, which reads Tech, then turns amber with the count once there is one, for example 2 techs.",
     ],
   },

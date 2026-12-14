@@ -20,30 +20,24 @@ async function startGame(page: Page) {
   return app;
 }
 
-async function turnClockOn(page: Page) {
+test('a timeout opens its clock with no setting to turn on (1.8, owner 2026-12-14; was I9, off by default)', async ({ page }) => {
+  const app = await startGame(page);
+  await expect(band(page)).toHaveCount(0); // no timeout yet, no clock
+  await app.timeout('30s', 'Home', { keepClock: true });
+  await expect(band(page).getByTestId('clock-time')).toHaveText('0:30');
+  // Experiments no longer lists the clock or the left-side setting.
+  await band(page).getByRole('button', exact('Close clock')).click();
   await page.getByRole('navigation').getByRole('button', exact('More')).click();
   await page.getByRole('dialog').getByRole('button', exact('Experiments')).click();
   await expect(page.getByRole('heading', exact('Experiments'))).toBeVisible();
-  const toggle = page.getByRole('switch', exact('Timeout clock'));
-  await expect(toggle).toHaveAttribute('aria-checked', 'false'); // D15: off by default
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-checked', 'true');
-  await page.getByRole('button', exact('Back')).click();
-}
-
-test('I9: with the experiment off (the default), a timeout opens no clock', async ({ page }) => {
-  const app = await startGame(page);
-  await app.timeout('30s');
-  await expect(page.getByTestId('feedback-text')).toHaveText('Home timeout (30s)');
-  await expect(band(page)).toHaveCount(0);
+  await expect(page.getByRole('switch')).toHaveCount(0);
 });
 
-test('timeout clock: opt in, a 30 counts down across views, warns at halfway, Time at 0, × closes (D15-D21, I7)', async ({ page }) => {
+test('timeout clock: a 30 counts down across views, warns at halfway, Time at 0, × closes (D15-D21, I7)', async ({ page }) => {
   const app = await startGame(page);
-  await turnClockOn(page);
 
   // D16: a 30 opens a 30 s clock. D17: it doesn't start by itself, and it takes the feedback line's place.
-  await app.timeout('30s');
+  await app.timeout('30s', 'Home', { keepClock: true });
   await expect(band(page).getByTestId('clock-time')).toHaveText('0:30');
   await expect(page.getByTestId('feedback-text')).toHaveCount(0);
   // D17: nothing is blocked: a card still opens its play sheet.
@@ -57,7 +51,7 @@ test('timeout clock: opt in, a 30 counts down across views, warns at halfway, Ti
   await app.undo();
   await expect(band(page).getByTestId('clock-time')).toHaveText('0:30');
   await expect.poll(() => savedGame(page)).not.toBe(beforeUndo); // the Undo itself did change the game
-  await app.timeout('30s'); // take it again, as the game had it
+  await app.timeout('30s', 'Home', { keepClock: true }); // take it again, as the game had it
 
   // I7: nothing the clock does writes to the game.
   const before = await savedGame(page);
@@ -96,10 +90,9 @@ test('timeout clock: opt in, a 30 counts down across views, warns at halfway, Ti
   expect(await savedGame(page)).toBe(before); // I7: Start, Pause, Reset and × left the saved game as it was
 });
 
-test('an open clock belongs to its game: New game → discard → start shows no band; turning the setting off closes it (final review I-1, M-4)', async ({ page }) => {
+test('an open clock belongs to its game: New game → discard → start shows no band (final review I-1)', async ({ page }) => {
   await startGame(page);
-  await turnClockOn(page);
-  await ui(page).timeout('30s');
+  await ui(page).timeout('30s', 'Home', { keepClock: true });
   await expect(band(page)).toHaveCount(1);
   await page.getByRole('navigation').getByRole('button', exact('More')).click();
   await page.getByRole('button', exact('New game')).click();
@@ -108,15 +101,9 @@ test('an open clock belongs to its game: New game → discard → start shows no
   await expect(page.getByLabel('Score Home 0, Away 0')).toBeVisible();
   await expect(band(page)).toHaveCount(0); // a fresh game opens with no clock
 
-  // The setting is still on in the new game; turning it off closes an open clock (M-4).
-  await ui(page).timeout('30s');
+  // A timeout in the new game opens its own clock.
+  await ui(page).timeout('30s', 'Home', { keepClock: true });
   await expect(band(page)).toHaveCount(1);
-  await page.getByRole('navigation').getByRole('button', exact('More')).click();
-  await page.getByRole('dialog').getByRole('button', exact('Experiments')).click();
-  await page.getByRole('switch', exact('Timeout clock')).click();
-  await page.getByRole('button', exact('Back')).click();
-  await expect(page.getByTestId('feedback-text')).toHaveText('Home timeout (30s)');
-  await expect(band(page)).toHaveCount(0);
 });
 
 test('a full timeout opens a 60 s clock that warns at 30 s; the band fits one row on 10 a side (D16, D17, D19)', async ({ page }) => {
@@ -130,9 +117,8 @@ test('a full timeout opens a 60 s clock that warns at 30 s; the band fits one ro
   const app = ui(page);
   await app.fillOppRoster(Array.from({ length: 10 }, (_, i) => ({ number: String(50 + i) })));
   await page.getByRole('button', exact('Start game')).click();
-  await turnClockOn(page);
 
-  await app.timeout('Full', 'Away');
+  await app.timeout('Full', 'Away', { keepClock: true });
   await expect(band(page).getByTestId('clock-time')).toHaveText('1:00');
   await band(page).getByRole('button', exact('Start')).click();
   await page.clock.runFor(29_000);
@@ -167,10 +153,9 @@ test('a running 30 buzzes at 15 s left and at 0, then closes itself 10 s after 0
     Object.defineProperty(navigator, 'vibrate', { configurable: true, value: (p: number[]) => (w.buzzes.push(p), true) });
   });
   const app = await startGame(page);
-  await turnClockOn(page);
   const buzzes = () => page.evaluate(() => (window as unknown as { buzzes: number[][] }).buzzes.length);
 
-  await app.timeout('30s');
+  await app.timeout('30s', 'Home', { keepClock: true });
   await band(page).getByRole('button', exact('Start')).click();
   await page.clock.runFor(14_000);
   expect(await buzzes()).toBe(0);
@@ -196,16 +181,15 @@ test('a running 30 buzzes at 15 s left and at 0, then closes itself 10 s after 0
 // closes 2 minutes after the last tap on it (IDLE_CLOSE_MS), counted from Pause when paused.
 test('a clock never started, or paused, closes itself 2 minutes after the last tap (owner, 2026-12-04)', async ({ page }) => {
   const app = await startGame(page);
-  await turnClockOn(page);
 
-  await app.timeout('Full'); // never started
+  await app.timeout('Full', 'Home', { keepClock: true }); // never started
   await page.clock.runFor(119_000);
   await expect(band(page)).toHaveCount(1);
   await page.clock.runFor(1_500);
   await expect(band(page)).toHaveCount(0);
   await expect(page.getByTestId('feedback-text')).toHaveText('Home timeout (Full)');
 
-  await app.timeout('30s');
+  await app.timeout('30s', 'Home', { keepClock: true });
   await band(page).getByRole('button', exact('Start')).click();
   await page.clock.runFor(10_000);
   await band(page).getByRole('button', exact('Pause')).click(); // the 2 minutes count from here

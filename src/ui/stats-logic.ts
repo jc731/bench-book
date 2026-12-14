@@ -109,13 +109,12 @@ export function statsGrid(g: Game, side: Side): StatsGrid {
 }
 
 /**
- * Left-to-right order of the two teams, on Live and in the Book's toggle: Home first (D2), or ours
- * first when the "Our team on the left" setting is on. Colors stay with Home/Away, not the position.
+ * Left-to-right order of the two teams, on Live and in the Book's toggle: ours first, home or away, as
+ * the paper book has it (owner, 2026-12-14; was Home first, D2, with a setting for ours first). The
+ * light and dark rows stay with Home and Away, not the position.
  */
-export function sideOrder(g: Game, usLeft = false): Side[] {
-  if (usLeft) return ['us', 'them'];
-  const h = homeSide(g);
-  return [h, h === 'us' ? 'them' : 'us'];
+export function sideOrder(): Side[] {
+  return ['us', 'them'];
 }
 
 /**

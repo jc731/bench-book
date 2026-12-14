@@ -58,8 +58,8 @@ and 47-29.
     foul the book has and the app lacks, and no chip seen.
   - Free throws caught up several plays after their foul (same quarter, entered live) show a chip
     though the foul is in. Trigger: the owner dismisses a chip that was wrong.
-  - The timeout clock (Experiments) covers the feedback line while open, so the chip waits behind
-    it. Trigger: a foul missed during a timeout with the clock on.
+  - The timeout clock (standard since 1.8) covers the feedback line while open, so the chip waits
+    behind it. Trigger: a foul missed during a timeout.
   - A double tap on a button at the foot of a sheet can land its second tap on the bottom bar
     (Undo, Book, End Q, More) once the sheet closes. The free-throw sheet guards against it for
     0.4 s; the other sheets (Done on a Book cell, the More menu) do not. Theoretical. Trigger: a

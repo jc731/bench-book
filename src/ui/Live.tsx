@@ -249,10 +249,10 @@ export function Live({ store }: { store: GameStore }) {
     const start: SubStart = l.floor.includes(id) ? { out: id } : { in: id };
     return { text, onSub: () => { setPicked(null); setSubbing({ side: pk.side, start }); } };
   };
-  /** D16: with the experiment on, a timeout from Live (a button or Take anyway) opens its clock. Undo leaves it (D21). */
+  /** D16: a timeout from Live (a button or Take anyway) opens its clock (always, since 1.8). Undo leaves it (D21). */
   const takeTimeout = (side: Side, kind: TimeoutKind) => {
     add({ type: 'TIMEOUT', timeoutKind: kind, ...sided(side) }, timeoutLabel(kind, sideName(game, side)));
-    if (loadPrefs(store.storage, store.keys).timeoutClock) store.setClock(newClock(kind, Date.now()));
+    store.setClock(newClock(kind, Date.now()));
   };
   // A timeout with none left asks first; the count shown never drops below 0.
   const timeout = (side: Side, kind: TimeoutKind) => {
@@ -289,11 +289,11 @@ export function Live({ store }: { store: GameStore }) {
   const end = endSlot(period, Boolean(game.endedAt));
   const unexported = notExportedText(game, new Date());
   const line = feedbackLine(banner, unexported, toast, tip, foulPrompt(game));
-  // Home light and Away dark, always. Home sits on the left unless "Our team on the left" is on
-  // (Experiments), which puts ours there whether Home or Away; the strip follows the halves.
+  // Home light and Away dark, always. Our team sits on the left whether Home or Away, as in the paper
+  // book; the strip follows the halves.
   const home = homeSide(game);
   const prefs = loadPrefs(store.storage, store.keys);
-  const [left, right] = sideOrder(game, prefs.usLeft);
+  const [left, right] = sideOrder();
   const total = (side: Side) => (side === 'us' ? d.usTotal : oppTotal(game));
   // A team shoots when the other team is in the bonus: our fouls put them there, theirs put us there.
   const shoots = (side: Side) => (side === 'us' ? d.usInBonus(period) : d.oppInBonus(period));

@@ -270,15 +270,8 @@ describe('critique 7: invariants over every prefix of a long generated game', ()
 });
 
 describe('sideOrder, totalText, cellTitle, cellPlays', () => {
-  test('D2: Home first', () => {
-    expect(sideOrder(game())).toEqual(['us', 'them']);
-    expect(sideOrder(game({ homeAway: 'away' }))).toEqual(['them', 'us']);
-  });
-
-  test('Our team on the left (owner, 2026-11-23): ours first, home or away; off keeps Home first', () => {
-    expect(sideOrder(game(), true)).toEqual(['us', 'them']);
-    expect(sideOrder(game({ homeAway: 'away' }), true)).toEqual(['us', 'them']);
-    expect(sideOrder(game({ homeAway: 'away' }), false)).toEqual(['them', 'us']);
+  test('ours first, home or away (owner, 2026-12-14: as the paper book has it; was D2, Home first)', () => {
+    expect(sideOrder()).toEqual(['us', 'them']);
   });
 
   test('D7: F 3, F 4 (warn), OUT at 5, T 1 with a tech', () => {

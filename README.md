@@ -49,9 +49,8 @@ in the middle of a game unless you tap it.
    date, MM-DD), the date, your team name, the coach, scorer and timekeeper. Your roster is saved
    on the phone for next time; theirs is not. ⋯ → **Edit teams** fixes a number, adds a name or
    adds a player mid-game.
-2. **Live.** Home is on the left with light rows, Away on the right with dark ones, and a small
-   **US** tag marks your team (⋯ → Experiments → **Our team on the left** puts yours on the left
-   either way; the colors stay with Home and Away). A team name you entered heads its half, under
+2. **Live.** Your team is on the left, home or away, with a small **US** tag, and the other
+   team is on the right, as in the paper book. Home has light rows and Away dark ones. A team name you entered heads its half, under
    a small Home or Away (the opponent's date default, MM-DD, is not shown as a name). Each player
    is a row with their number, small gray points, foul dots and two buttons: `+2` and `Foul` are
    one tap on the row. Tap the number for everything else: `+3`, `FT made`, `FT missed`,
@@ -99,10 +98,10 @@ in the middle of a game unless you tap it.
    for the game, with no names. **Leave names out** blanks the names in the Book and Plays CSVs
    and keeps only the date in the filenames, so a file can be shared.
 
-**Experiments**, under ⋯, holds settings that may change or go away: **Our team on the left**,
-and an opt-in **Timeout clock** (off by default) that counts down 60 or 30 seconds when a timeout
-is taken. On Android the phone buzzes at half time and at 0; iPhone browsers don't let a web app
-vibrate, so there the clock is silent.
+A timeout opens a **timeout clock** that counts down 60 or 30 seconds once you tap Start, and
+closes itself. On Android the phone buzzes at half time and at 0; iPhone browsers don't let a web app
+vibrate, so there the clock is silent. **Experiments**, under ⋯, holds settings that may change
+or go away: today, **Team colors**.
 
 **Demo mode.** Add `?demo` to the address to open Setup with both rosters filled with invented
 players, for trying the app or showing it off. Demo keeps its own saved game and rosters, so a
@@ -113,7 +112,7 @@ real roster or game on that phone is never touched; a gray **Demo** strip shows 
 
 - It is not the official record. If the app and the book disagree, the book wins; the quarter
   check is there to find the difference.
-- No game clock or shot clock. The only clock is the optional timeout countdown.
+- No game clock or shot clock. The only clock is the timeout countdown.
 - No missed field goals, rebounds, assists, turnovers, steals or blocks.
 - One rule set, IESA / NFHS. Other rules can't be configured.
 - No syncing between phones and no backup. A game lives on the one phone it was entered on, and

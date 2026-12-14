@@ -26,8 +26,15 @@ describe('how-to content', () => {
     expect(text('Timeouts and bench techs')).toMatch(/Full: 3.*OT: 1/);
     expect(text('Timeouts and bench techs')).toMatch(/At 0 .*Take one anyway/);
   });
-  it('lays out Home and Away and the US tag', () => {
-    expect(text('Record a play')).toMatch(/Home is on the left with light rows, Away on the right with dark ones/);
+  // 1.8 (owner, 2026-12-14): the clock is standard. Times from clock design D16, D19 and the 1.0.1 / 1.5.1 auto-close.
+  it('explains the timeout clock', () => {
+    expect(text('Timeouts and bench techs')).toMatch(/opens a clock.*60 seconds for a full one, 30 for a 30.*Start.*amber.*Time at 0.*10 seconds after 0.*2 minutes/);
+  });
+  // 1.8 (owner, 2026-12-14): ours on the left always; the light and dark rows stay with Home and Away.
+  it('lays out our team on the left, Home light and Away dark, and the US tag', () => {
+    expect(text('Record a play')).toMatch(/Your team is on the left, home or away/);
+    expect(text('Record a play')).toMatch(/Home has light rows and Away dark ones/);
+    expect(text('Record a play')).not.toMatch(/Experiments/);
     expect(text('Record a play')).toMatch(/US tag/);
   });
   // 1.1 spec "Decided by the owner" 1-3 and the Constraints list.

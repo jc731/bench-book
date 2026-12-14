@@ -230,10 +230,21 @@ export function ui(page: Page, ours: Side = 'Home') {
       await page.getByRole('button', exact('Back')).click();
       await expect(page.getByRole('heading', exact('How to use'))).toHaveCount(0);
     },
-    /** One tap on a team's timeout button (`Full: 2`), under its Bench card. */
-    async timeout(kind: 'Full' | '30s' | 'OT', side: Side = ours) {
+    /** Closes the timeout clock a timeout opened (1.8: every timeout opens one, over the feedback line). */
+    async closeClock() {
+      const band = page.getByRole('timer', exact('Timeout clock'));
+      await expect(band).toBeVisible();
+      await band.getByRole('button', exact('Close clock')).click();
+      await expect(band).toHaveCount(0);
+    },
+    /**
+     * One tap on a team's timeout button (`Full: 2`), under its Bench card, then the clock it opened is
+     * closed so the feedback line shows again. `keepClock` leaves the clock open (the clock's own tests).
+     */
+    async timeout(kind: 'Full' | '30s' | 'OT', side: Side = ours, opts: { keepClock?: boolean } = {}) {
       await half(side).getByRole('button', { name: new RegExp(`^${TIMEOUT_KIND[kind]}: \\d+$`) }).click();
       await expect(dialog()).toHaveCount(0);
+      if (!opts.keepClock) await this.closeClock();
     },
     /** End Q1–Q3 directly. */
     endPeriod: (label: string) => nav().getByRole('button', exact(`End ${label}`)).click(),

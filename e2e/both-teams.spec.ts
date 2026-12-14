@@ -200,6 +200,7 @@ test('both teams: a game by number with a halftime fix, a foul-out, a timeout at
     await zero.click();
     await expect(dialog).toContainText('Away has no full timeouts left. Are you sure?');
     await dialog.getByRole('button', exact('Take one anyway')).click();
+    await app.closeClock();
     await expect(dialog).toHaveCount(0);
     await app.expectToast('Away timeout (Full)');
     await expect(zero).toBeVisible(); // never below 0
